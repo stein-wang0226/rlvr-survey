@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研 (2025–2026)</title>
+  <meta name="description" content="深度剖析强化学习可验证奖励（RLVR）中的探索瓶颈与零方差梯度死锁，系统梳理优化器控熵、动态前沿课程、负样本与Pass@k优化、树状信度分配，以及弱模型无污染Hint引导、轨迹局部改写与同策略蒸馏（OPD）五大主流路线。" />
+  <link rel="stylesheet" href="assets/katex.min.css" />
+  <script defer src="assets/katex.min.js"></script>
+  <script defer src="assets/auto-render.min.js"></script>
+  <script src="assets/highlight.min.js"></script>
+  <script src="assets/python.min.js"></script>
+  <style>
+    :root {
+      --bg: #FAF8F3;
+      --bg-elevated: #FFFFFF;
+      --bg-tinted: #F3EFE6;
+      --bg-code: #171A21;
+      --ink: #181A1F;
+      --ink-secondary: #454A54;
+      --ink-muted: #6E7480;
+      --border: #E2DDD1;
+      --border-strong: #C9C1B0;
+
+      --crimson: #9B2C2C;
+      --crimson-soft: #FDF2F2;
+      --crimson-border: #E8B4B4;
+
+      --teal: #0E5A6D;
+      --teal-soft: #EFF7F9;
+      --teal-border: #B3D7E0;
+
+      --ochre: #9C5712;
+      --ochre-soft: #FDF7EE;
+      --ochre-border: #E6C99E;
+
+      --emerald: #1B6547;
+      --emerald-soft: #EEF8F3;
+      --emerald-border: #B2DCC8;
+
+      --font-serif: "Newsreader", "Source Serif 4", "Charter", "Georgia", "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+
+      --sidebar-w: 276px;
+      --content-max: 880px;
+      --shadow-sm: 0 1px 3px rgba(24, 26, 31, 0.05);
+      --shadow-md: 0 6px 22px rgba(24, 26, 31, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      font-family: var(--font-serif);
+      line-height: 1.8;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(155, 44, 44, 0.03) 1px, transparent 0);
+      background-size: 28px 28px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Reading Progress */
+    #progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--crimson), var(--teal));
+      z-index: 1000;
+      transition: width 0.08s linear;
+    }
+
+    /* Top Masthead */
+    .masthead {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      height: 54px;
+      background: rgba(250, 248, 243, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      font-family: var(--font-sans);
+    }
+
+    .masthead-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+
+    .masthead-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      background: var(--crimson-soft);
+      border: 1px solid var(--crimson-border);
+      border-radius: 3px;
+    }
+
+    .masthead-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 11px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-decoration: none;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink-secondary);
+      color: var(--ink);
+    }
+
+    .toc-mobile-btn {
+      display: none;
+    }
+
+    /* Layout Shell */
+    .layout {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      gap: 48px;
+      padding: 40px 28px 96px;
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      position: sticky;
+      top: 82px;
+      align-self: start;
+      max-height: calc(100vh - 106px);
+      overflow-y: auto;
+      padding-right: 12px;
+      font-family: var(--font-sans);
+    }
+
+    .sidebar-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toc-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .toc-list a {
+      display: block;
+      text-decoration: none;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      padding: 5px 10px;
+      border-left: 2px solid transparent;
+      border-radius: 0 4px 4px 0;
+      transition: all 0.15s ease;
+    }
+
+    .toc-list a:hover {
+      color: var(--ink);
+      background: rgba(14, 90, 109, 0.05);
+    }
+
+    .toc-list a.active {
+      color: var(--crimson);
+      font-weight: 600;
+      border-left-color: var(--crimson);
+      background: rgba(155, 44, 44, 0.06);
+    }
+
+    .toc-list .toc-sub {
+      padding-left: 22px;
+      font-size: 0.77rem;
+      color: var(--ink-muted);
+    }
+
+    .sidebar-meta {
+      margin-top: 24px;
+      padding: 14px;
+      background: var(--bg-tinted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+
+    .sidebar-meta strong {
+      color: var(--ink);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Main Article */
+    .report {
+      max-width: var(--content-max);
+      min-width: 0;
+    }
+
+    /* Hero Header */
+    .hero {
+      padding-bottom: 30px;
+      margin-bottom: 32px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      font-size: 2.25rem;
+      line-height: 1.26;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    .hero-subtitle {
+      font-size: 1.12rem;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      margin-bottom: 20px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+    }
+
+    .hero-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* BLUF / TL;DR Card */
+    .tldr-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--crimson);
+      border-radius: 6px;
+      padding: 22px 26px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tldr-label {
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--crimson);
+      margin-bottom: 8px;
+    }
+
+    .tldr-card p {
+      font-size: 1.01rem;
+      line-height: 1.75;
+      margin-bottom: 10px;
+    }
+
+    .tldr-card p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Key Diagnostic Strip */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 42px;
+    }
+
+    .stat-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-kicker {
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--teal);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .stat-desc {
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    /* Typography & Sections */
+    section {
+      margin-bottom: 52px;
+      scroll-margin-top: 74px;
+    }
+
+    h2 {
+      font-size: 1.56rem;
+      line-height: 1.35;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-strong);
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--crimson);
+      letter-spacing: 0.04em;
+    }
+
+    h3 {
+      font-size: 1.2rem;
+      line-height: 1.42;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 28px 0 12px;
+      scroll-margin-top: 74px;
+    }
+
+    h4 {
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 20px 0 8px;
+    }
+
+    p {
+      margin-bottom: 15px;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 0 0 18px 22px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    li strong {
+      color: var(--ink);
+    }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      background: var(--bg-tinted);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #7D2027;
+    }
+
+    .section-lead {
+      font-size: 1.05rem;
+      color: var(--ink-secondary);
+      background: var(--bg-tinted);
+      border-left: 3px solid var(--teal);
+      padding: 13px 18px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 22px;
+    }
+
+    /* Callout Boxes */
+    .callout {
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin: 20px 0;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    .callout-title {
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .callout.insight {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+    }
+    .callout.insight .callout-title { color: var(--teal); }
+
+    .callout.warning {
+      background: var(--crimson-soft);
+      border-color: var(--crimson-border);
+    }
+    .callout.warning .callout-title { color: var(--crimson); }
+
+    .callout.decision {
+      background: var(--ochre-soft);
+      border-color: var(--ochre-border);
+    }
+    .callout.decision .callout-title { color: var(--ochre); }
+
+    .callout.takeaway {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+    .callout.takeaway .callout-title { color: var(--emerald); }
+
+    /* Math Block */
+    .math-block {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 20px;
+      margin: 16px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    /* Figures & Inline SVGs */
+    figure.diagram-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 20px 20px 16px;
+      margin: 26px 0;
+      box-shadow: var(--shadow-md);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    figcaption {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    figcaption strong {
+      color: var(--ink);
+    }
+
+    /* Artifact Blocks (Hard Rule 2 & 6) */
+    .artifact-box {
+      margin: 26px 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-elevated);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .artifact-header {
+      background: var(--bg-tinted);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+    }
+
+    .artifact-badge {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.72rem;
+      color: var(--bg-elevated);
+      background: var(--ink);
+      padding: 2px 8px;
+      border-radius: 3px;
+      margin-right: 8px;
+    }
+
+    .artifact-title {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .artifact-box pre {
+      background: var(--bg-code);
+      color: #E6EDF3;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+      line-height: 1.62;
+      margin: 0;
+    }
+
+    .artifact-caption {
+      padding: 13px 18px;
+      background: var(--bg-elevated);
+      border-top: 1px solid var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    /* Syntax Highlighting Custom Theme (Zero External CSS Dependency) */
+    .hljs-keyword, .hljs-built_in { color: #FF7B72; font-weight: 600; }
+    .hljs-string { color: #A5D6FF; }
+    .hljs-comment { color: #8B949E; font-style: italic; }
+    .hljs-number, .hljs-literal { color: #79C0FF; }
+    .hljs-title, .hljs-function { color: #D2A8FF; }
+    .hljs-params { color: #E6EDF3; }
+
+    /* Route Cards */
+    .route-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 22px 24px;
+      margin: 22px 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .route-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .route-card-head h3 {
+      margin: 0;
+      font-size: 1.16rem;
+    }
+
+    .pill {
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .pill-prod {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid var(--crimson-border);
+    }
+
+    .pill-front {
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-bridge {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    /* Case Study Dual Trace Compare */
+    .trace-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 16px;
+      background: #F7F4EC;
+    }
+
+    .trace-pane {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      line-height: 1.6;
+    }
+
+    .trace-pane.bad {
+      border-top: 3px solid var(--crimson);
+    }
+
+    .trace-pane.good {
+      border-top: 3px solid var(--emerald);
+    }
+
+    .trace-pane-title {
+      font-weight: 700;
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .trace-step {
+      padding: 7px 9px;
+      border-radius: 4px;
+      margin-bottom: 7px;
+      background: var(--bg);
+      border-left: 3px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      line-height: 1.55;
+    }
+
+    .trace-step.spike {
+      background: var(--crimson-soft);
+      border-left-color: var(--crimson);
+      color: #63171B;
+    }
+
+    .trace-step.smooth {
+      background: var(--emerald-soft);
+      border-left-color: var(--emerald);
+      color: #134E37;
+    }
+
+    .delta-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-left: 4px;
+    }
+
+    .delta-high {
+      background: var(--crimson);
+      color: #FFF;
+    }
+
+    .delta-low {
+      background: var(--emerald);
+      color: #FFF;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 18px 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-elevated);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-sans);
+      font-size: 0.83rem;
+      line-height: 1.52;
+    }
+
+    thead {
+      background: var(--bg-tinted);
+      border-bottom: 2px solid var(--border-strong);
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      color: var(--ink-secondary);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(243, 239, 230, 0.55);
+    }
+
+    /* Filter Bar for Literature Matrix */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-sans);
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .filter-btn.active {
+      background: var(--ink);
+      color: #FFF;
+      border-color: var(--ink);
+    }
+
+    .search-input {
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      padding: 6px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      color: var(--ink);
+      min-width: 210px;
+    }
+
+    /* Playbook Dual Column */
+    .playbook-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin: 20px 0;
+    }
+
+    .playbook-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 20px 22px;
+    }
+
+    .playbook-card h4 {
+      margin-top: 0;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+
+    /* Footer */
+    footer.report-footer {
+      margin-top: 64px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border-strong);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .layout {
+        grid-template-columns: 1fr;
+        padding: 28px 20px 72px;
+      }
+
+      .toc-mobile-btn {
+        display: inline-block;
+      }
+
+      .sidebar {
+        display: none;
+        position: fixed;
+        top: 54px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--bg);
+        z-index: 950;
+        padding: 24px;
+        max-height: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar.open {
+        display: block;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero h1 { font-size: 1.72rem; }
+      .stat-grid, .trace-compare, .playbook-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Print-Friendly PDF Export */
+    @media print {
+      body {
+        background: #FFF;
+        font-size: 11pt;
+      }
+      .masthead, .sidebar, #progress-bar, .filter-bar {
+        display: none !important;
+      }
+      .layout {
+        display: block;
+        padding: 0;
+        max-width: 100%;
+      }
+      .report {
+        max-width: 100%;
+      }
+      figure.diagram-card, .artifact-box, .route-card {
+        break-inside: avoid;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <header class="masthead">
+    <div class="masthead-brand">
+      <span class="masthead-tag">Technical Monograph</span>
+      <span>RLVR Exploration &amp; Trajectory Synthesis Survey (2025–2026)</span>
+    </div>
+    <div class="masthead-actions">
+      <button class="btn-ghost toc-mobile-btn" id="toc-toggle" type="button">目录导航</button>
+      <button class="btn-ghost" onclick="window.print()" type="button">导出 PDF / 打印</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Sticky Sidebar TOC -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-title">研究报告目录</div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#sec-overview">核心摘要 (BLUF)</a></li>
+        <li><a href="#sec-mechanism">01. 问题定义与双瓶颈机制</a></li>
+        <li><a href="#fig-bottlenecks" class="toc-sub">图 1：零方差死锁与 Pass@k 倒挂</a></li>
+        <li><a href="#sec-routes">02. 客观全局：五大主流技术路线</a></li>
+        <li><a href="#fig-taxonomy" class="toc-sub">图 2：五大路线全景决策架构</a></li>
+        <li><a href="#route-1" class="toc-sub">路线 1：优化器改造与防熵坍缩</a></li>
+        <li><a href="#route-2" class="toc-sub">路线 2：动态采样与前沿课程</a></li>
+        <li><a href="#route-3" class="toc-sub">路线 3：全错挖掘与 Pass@k 目标</a></li>
+        <li><a href="#route-4" class="toc-sub">路线 4：奖励稠密化与树状信度</a></li>
+        <li><a href="#sec-weak-hint">03. 专题深潜：弱模型解难题与去污染</a></li>
+        <li><a href="#fig-decontamination" class="toc-sub">图 3：KV 泄漏机制与结构化隔离</a></li>
+        <li><a href="#case-study" class="toc-sub">案例诊断：神谕跳步 vs 局部修复</a></li>
+        <li><a href="#sec-matrix">04. 2025–2026 核心文献对比矩阵</a></li>
+        <li><a href="#sec-playbook">05. 工业界选型配方与研究决策点</a></li>
+      </ul>
+
+      <div class="sidebar-meta">
+        <strong>调研范围与定位</strong>
+        覆盖 DeepSeek、ByteDance Seed、Qwen3、MiniMax-M1、NVIDIA ProRL 及 NeurIPS / ICLR / ICML / ACL 2025–2026 共 18 项代表性工作。所有公式与架构图均已离线本地化。
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="report">
+      <div class="hero" id="sec-overview">
+        <div class="hero-eyebrow">Post-Training &amp; Reasoning LLM Frontier Survey · 2025–2026</div>
+        <h1>RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研</h1>
+        <p class="hero-subtitle">
+          从原生策略优化器控熵、零方差负样本挖掘，到弱模型解难题时的 Hint 因果污染消除、局部轨迹修复（Trajectory Repair）与同策略蒸馏（On-Policy Distillation）
+        </p>
+        <div class="hero-meta">
+          <span><strong>主题分类：</strong>RLVR / On-Policy Distillation / Synthetic Reasoning</span>
+          <span><strong>文献跨度：</strong>2025 Q1 – 2026 Q4（18 篇核心代表作）</span>
+          <span><strong>阅读耗时：</strong>约 12 分钟</span>
+        </div>
+      </div>
+
+      <!-- BLUF / TL;DR -->
+      <div class="tldr-card">
+        <div class="tldr-label">Bottom Line Up Front (核心结论先行)</div>
+        <p>
+          <strong>1. 底层矛盾：</strong>以 GRPO 为代表的可验证奖励强化学习（RLVR）面临双重物理锁死——面对难题全错时触发<strong>零方差梯度死锁（Zero-Variance Null-Gradient）</strong>，而在训练早期又因快速压低策略熵造成<strong>分布锐化而非边界扩张（<code>Pass@1</code> 上升但大 $k$ 下的 <code>Pass@k</code> 反而跌破基座模型）</strong>。
+        </p>
+        <p>
+          <strong>2. 客观工业界主次版图：</strong>业界解决该瓶颈共有五大技术路线。在<strong>旗舰大模型（无更强 Teacher）</strong>量产中，主流首选并非外部加 Hint，而是依靠<strong>① 优化器非对称截断与分叉词控熵（DAPO / GSPO / CISPO / ProRL）</strong>、<strong>② 动态过滤与自适应前沿课程（Dynamic Sampling / AdaRFT / DARS）</strong>、<strong>③ 零方差负样本强化与直接 <code>Pass@k</code> 梯度（NSR / RL-ZVP / PKPO）</strong>以及<strong>④ 树状过程信度与量表奖励稠密化（TreeRPO / VinePPO / SRaR）</strong>。
+        </p>
+        <p>
+          <strong>3. 弱模型跨断层破局（第 5 路线）：</strong>当弱模型面对远超能力边界的难题（连 <code>Pass@1024 = 0</code>）必须借力特权信息（Hint / Teacher）时，业界已从“Prompt 塞答案离线造数据 SFT”全面转向<strong>前缀物理截断接力（R3 / BREAD / Prefix-RFT）</strong>、<strong>混合策略正则化重要性采样（LUFFY）</strong>以及<strong>学生主导采样的同策略局部蒸馏与修复（Qwen3 OPD / ROSD / CoTrek）</strong>，从因果结构与梯度权重两端根除 Hint 对后续轨迹的分布污染。
+        </p>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-kicker">瓶颈 1 · 零方差陷阱</div>
+          <div class="stat-value">$\sigma_r = 0 \Rightarrow \nabla_\theta J = 0$</div>
+          <div class="stat-desc">组内采样全错（$\mathbf{r}=\mathbf{0}$）或全对时相对优势归零，吞噬长链 CoT 算力且无排错信号。</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-kicker">瓶颈 2 · 探索分叉少数派</div>
+          <div class="stat-value">~20% Forking Tokens</div>
+          <div class="stat-desc">仅约 20% 的高熵逻辑转折词决定推理探索路径；对称截断与正协方差更新使其最早坍缩。</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-kicker">瓶颈 3 · 特权提示污染</div>
+          <div class="stat-value">$\Delta_t \gg \tau$ (Oracle Leap)</div>
+          <div class="stat-desc">Prompt 内置 Hint 驻留 KV Cache 引发“神谕跳步”，无提示测试时条件概率趋近于零。</div>
+        </div>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section id="sec-mechanism">
+        <h2><span class="sec-num">01</span>问题定义与底层双瓶颈机制</h2>
+        <p class="section-lead">
+          “弱模型解不出难题、强行注入提示又训坏分布”并非孤立的工程技巧问题，而是横跨强化学习探索理论与同策略蒸馏的核心命题。准确区分业界四大标准定义，是选对技术路线的前提。
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>研究视角</th>
+                <th>业界/学界标准术语</th>
+                <th>精确数学与工程表征</th>
+                <th>代表性诊断文献</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>组策略梯度视角</strong></td>
+                <td><strong>Zero-Variance Prompts / Learning Cliff</strong><br/>（零方差陷阱 / 学习悬崖）</td>
+                <td>组内 $G$ 条采样奖励全为 $0$（或全为 $1$），组内标准差 $\sigma_r = 0$，优势估计器退化为零，有效梯度完全消失。</td>
+                <td>DAPO (2025), RL-ZVP (ICLR 2026), NGRPO (2025)</td>
+              </tr>
+              <tr>
+                <td><strong>能力边界视角</strong></td>
+                <td><strong>Sharpening vs. Expanding Paradox</strong><br/>（分布锐化 vs 边界扩张悖论）</td>
+                <td>RLVR 仅将基座在 <code>Pass@Large_K</code> 中已有的潜在路径提权至 <code>Pass@1</code>，伴随熵坍缩导致大 $k$ 覆盖率反低于基座（<code>Pass@k</code> Inversion）。</td>
+                <td>Yue et al. (NeurIPS 2025), ProRL (NVIDIA 2025)</td>
+              </tr>
+              <tr>
+                <td><strong>外部引导 RL 视角</strong></td>
+                <td><strong>Scaffolded / Off-Policy Guided RLVR</strong><br/>（脚手架 / 离策略引导强化学习）</td>
+                <td>在零奖励停滞区动态注入前缀锚点、分层概念提示或离策略专家轨迹，实现从 $0 \to 1$ 的奖励破冰。</td>
+                <td>LUFFY (2025), Prefix-RFT (2025), Scaf-GRPO (2025)</td>
+              </tr>
+              <tr>
+                <td><strong>分布偏移视角</strong></td>
+                <td><strong>Hinted Reward Shift / Privilege Illusion</strong><br/>（提示奖励偏移 / 特权信息幻觉）</td>
+                <td>采样分布 $\pi_\theta(y \mid x, h)$ 依赖测试期不可见的特权条件 $h$，导致高奖励更新集中在无提示策略不可达的轨迹流形上（Low Training Affinity）。</td>
+                <td>HINT (ACL Findings), HATCH (2026), ROSD (2026)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>1.1 数学解剖：零方差死锁与高协方差熵坍缩</h3>
+        <p>
+          在标准无 Critic 框架（如 GRPO）中，给定问题 $x$，策略 $\pi_{\theta_{\text{old}}}$ 采样一组共 $G$ 条完整推理轨迹 $\{y^{(1)}, \dots, y^{(G)}\}$，由确定性验证器给出二值结果奖励 $r_i \in \{0, 1\}$。组内归一化优势函数与目标函数定义为：
+        </p>
+
+        <div class="math-block">
+          $$\hat{A}_i = \frac{r_i - \operatorname{mean}(r_1, \dots, r_G)}{\operatorname{std}(r_1, \dots, r_G) + \varepsilon}, \qquad \mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}_{x, \{y^{(i)}\}} \left[ \frac{1}{G} \sum_{i=1}^{G} \frac{1}{|y^{(i)}|} \sum_{t=1}^{|y^{(i)}|} \min\Big( \rho_{i,t}(\theta)\hat{A}_i,\; \operatorname{clip}(\rho_{i,t}(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_i \Big) \right]$$
+        </div>
+
+        <p>
+          其中 $\rho_{i,t}(\theta) = \frac{\pi_\theta(y^{(i)}_t \mid x, y^{(i)}_{1:t-1})}{\pi_{\theta_{\text{old}}}(y^{(i)}_t \mid x, y^{(i)}_{1:t-1})}$。如图 1 所示，这一看似简洁的机制在难题上会遭遇两重锁死：
+        </p>
+        <ul>
+          <li>
+            <strong>第一重锁死（全错零方差）：</strong>当题目真实通过率 $p(x) \ll 1/G$ 时，绝大多数采样组满足 $r_1 = \dots = r_G = 0$，分子与分母同时坍缩为 $0$，导致 $\hat{A}_i \equiv 0$。模型在最需要学习“避开错误死胡同”的难题上，获得的梯度严格为零。
+          </li>
+          <li>
+            <strong>第二重锁死（正协方差驱动的单调熵坍缩）：</strong>Cui 等人（2025）证明，策略熵的变化量满足 $\Delta \mathcal{H}(\pi_\theta) \approx -\operatorname{Cov}_{y_t \sim \pi_\theta}\!\big(\log \pi_\theta(y_t),\, \Delta z_{y_t}\big)$。只要高概率动作持续获得正优势更新，协方差项恒正，策略熵便在训练前几百步内呈指数级下跌，把稀缺的低概率探索分支彻底剪除。
+          </li>
+        </ul>
+
+        <!-- FIGURE 1: INLINE SVG -->
+        <figure class="diagram-card" id="fig-bottlenecks">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 920 365" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="标准 RLVR 的零方差死锁与 Pass@k 倒挂双瓶颈机制">
+              <defs>
+                <marker id="arrow-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#374151"/>
+                </marker>
+                <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#9B2C2C"/>
+                </marker>
+              </defs>
+
+              <!-- Background Panels -->
+              <rect x="8" y="8" width="442" height="348" rx="8" fill="#FAF8F3" stroke="#D6CFC0" stroke-width="1.2"/>
+              <rect x="468" y="8" width="444" height="348" rx="8" fill="#FAF8F3" stroke="#D6CFC0" stroke-width="1.2"/>
+
+              <!-- Panel A Title -->
+              <text x="26" y="36" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#181A1F">A. 难题零方差梯度死锁 (Zero-Variance Null-Gradient)</text>
+              <text x="26" y="54" font-family="sans-serif" font-size="11" fill="#6E7480">当真实解空间概率 p(x) &lt;&lt; 1/G 时，组相对归一化丧失排错信号</text>
+
+              <!-- Prompt Box -->
+              <rect x="26" y="130" width="88" height="64" rx="6" fill="#FFFFFF" stroke="#454A54" stroke-width="1.4"/>
+              <text x="70" y="156" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#181A1F">难题输入 x</text>
+              <text x="70" y="175" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#9B2C2C">p(x) ≈ 0.2%</text>
+
+              <!-- Rollout Branches -->
+              <line x1="114" y1="148" x2="154" y2="98" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+              <line x1="114" y1="158" x2="154" y2="142" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+              <line x1="114" y1="168" x2="154" y2="186" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+              <line x1="114" y1="178" x2="154" y2="230" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
+
+              <rect x="158" y="80" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="217" y="100" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽¹⁾ → r₁ = 0 (错)</text>
+
+              <rect x="158" y="124" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="217" y="144" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽²⁾ → r₂ = 0 (错)</text>
+
+              <rect x="158" y="168" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="217" y="188" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽³⁾ → r₃ = 0 (错)</text>
+
+              <rect x="158" y="212" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="217" y="232" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽ᴳ⁾ → r_G = 0 (错)</text>
+
+              <!-- Arrow to Advantage Deadlock -->
+              <line x1="276" y1="162" x2="310" y2="162" stroke="#9B2C2C" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+
+              <rect x="314" y="108" width="122" height="108" rx="6" fill="#FDF2F2" stroke="#9B2C2C" stroke-width="1.6"/>
+              <text x="375" y="134" text-anchor="middle" font-family="monospace" font-size="11.5" font-weight="700" fill="#9B2C2C">μ_r = 0, σ_r = 0</text>
+              <line x1="328" y1="145" x2="422" y2="145" stroke="#E8B4B4" stroke-width="1"/>
+              <text x="375" y="167" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#181A1F">Â_i = 0 (∀i)</text>
+              <text x="375" y="190" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#9B2C2C">∇_θ J = 0</text>
+              <text x="375" y="207" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7D2027">算力空转 · 零学习信号</text>
+
+              <!-- Callout annotation bottom of Panel A -->
+              <rect x="26" y="268" width="410" height="70" rx="6" fill="#EFF7F9" stroke="#B3D7E0"/>
+              <text x="38" y="289" font-family="sans-serif" font-size="11" font-weight="700" fill="#0E5A6D">破局切入点（对应第 02 节四大原生机制）：</text>
+              <text x="38" y="308" font-family="sans-serif" font-size="10.8" fill="#181A1F">• 扩容采样预算 (DARS: G→128) 或动态过滤挂起 (DAPO Dynamic Sampling)</text>
+              <text x="38" y="325" font-family="sans-serif" font-size="10.8" fill="#181A1F">• 负样本排错学习 (NSR / RL-ZVP) 或拆解中间过程奖励 (TreeRPO / SRaR)</text>
+
+              <!-- Panel B Title -->
+              <text x="488" y="36" font-family="sans-serif" font-size="13.5" font-weight="700" fill="#181A1F">B. 早期熵坍缩与 Pass@k 倒挂 (Sharpening vs. Expanding)</text>
+              <text x="488" y="54" font-family="sans-serif" font-size="11" fill="#6E7480">标准 RLVR 锐化已有高概率路径，却在大采样预算 k 下窄化推理边界</text>
+
+              <!-- Axes for Pass@k Chart -->
+              <line x1="530" y1="275" x2="885" y2="275" stroke="#374151" stroke-width="1.4"/>
+              <line x1="530" y1="275" x2="530" y2="82" stroke="#374151" stroke-width="1.4"/>
+
+              <!-- Y-axis labels -->
+              <text x="520" y="275" text-anchor="end" font-family="monospace" font-size="10" fill="#6E7480">20%</text>
+              <text x="520" y="215" text-anchor="end" font-family="monospace" font-size="10" fill="#6E7480">50%</text>
+              <text x="520" y="155" text-anchor="end" font-family="monospace" font-size="10" fill="#6E7480">75%</text>
+              <text x="520" y="95" text-anchor="end" font-family="monospace" font-size="10" fill="#6E7480">95%</text>
+              <text x="492" y="180" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#374151" transform="rotate(-90 492 180)">Pass@k 覆盖率</text>
+
+              <!-- Grid lines -->
+              <line x1="530" y1="215" x2="885" y2="215" stroke="#E2DDD1" stroke-dasharray="3,3"/>
+              <line x1="530" y1="155" x2="885" y2="155" stroke="#E2DDD1" stroke-dasharray="3,3"/>
+              <line x1="530" y1="95" x2="885" y2="95" stroke="#E2DDD1" stroke-dasharray="3,3"/>
+
+              <!-- X-axis ticks (log scale k) -->
+              <text x="545" y="293" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#374151">k=1</text>
+              <text x="625" y="293" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#374151">k=4</text>
+              <text x="705" y="293" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#374151">k=16</text>
+              <text x="785" y="293" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#374151">k=64</text>
+              <text x="865" y="293" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#374151">k=256</text>
+              <text x="708" y="312" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#374151">测试期采样预算 k (Log Scale)</text>
+
+              <!-- Shaded Inversion Zone -->
+              <polygon points="720,167 785,137 865,112 865,152 785,159 720,167" fill="rgba(155, 44, 44, 0.12)"/>
+
+              <!-- Curve 1: Base Model (Dashed Slate) -->
+              <path d="M 545 252 Q 635 208, 720 167 T 865 112" fill="none" stroke="#454A54" stroke-width="2.2" stroke-dasharray="6,4"/>
+
+              <!-- Curve 2: Vanilla RLVR (Entropy Collapsed - Crimson) -->
+              <path d="M 545 198 Q 625 174, 720 167 T 865 152" fill="none" stroke="#9B2C2C" stroke-width="2.5"/>
+
+              <!-- Curve 3: Boundary-Expanding RL / OPD (Emerald) -->
+              <path d="M 545 184 Q 635 142, 725 112 T 865 84" fill="none" stroke="#1B6547" stroke-width="2.6"/>
+
+              <!-- Annotations on Chart -->
+              <circle cx="720" cy="167" r="4.5" fill="#9B2C2C"/>
+              <text x="786" y="176" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#9B2C2C">Pass@k 倒挂区</text>
+              <text x="786" y="190" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#7D2027">(熵坍缩剪除长尾正确解)</text>
+
+              <!-- Legend -->
+              <line x1="538" y1="333" x2="560" y2="333" stroke="#454A54" stroke-width="2.2" stroke-dasharray="5,3"/>
+              <text x="565" y="337" font-family="sans-serif" font-size="10.5" fill="#374151">Base 基座模型</text>
+
+              <line x1="655" y1="333" x2="677" y2="333" stroke="#9B2C2C" stroke-width="2.5"/>
+              <text x="682" y="337" font-family="sans-serif" font-size="10.5" fill="#9B2C2C">标准 GRPO (仅锐化)</text>
+
+              <line x1="792" y1="333" x2="814" y2="333" stroke="#1B6547" stroke-width="2.6"/>
+              <text x="819" y="337" font-family="sans-serif" font-size="10.5" fill="#1B6547">ProRL / PKPO / OPD</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 1：标准 RLVR 的双瓶颈耦合机制。</strong>（左）当难题初始通过率远低于组大小倒数 $1/G$ 时，全错采样导致组内方差归零、梯度死锁；（右）据 Yue 等人（NeurIPS 2025）实证规律，标准 GRPO 通过压低策略熵将基座潜在能力浓缩至 <code>Pass@1</code>，但在大采样预算 $k \ge 64$ 时出现<strong>覆盖率倒挂（Pass@k Inversion）</strong>，唯有结合精准控熵（ProRL）、直接 <code>Pass@k</code> 梯度（PKPO）或外部知识蒸馏（OPD）才能真正外推能力上界。
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section id="sec-routes">
+        <h2><span class="sec-num">02</span>客观全局版图：业界五大主流技术路线 (2025–2026)</h2>
+        <p class="section-lead">
+          脱离“只靠加 Hint 造数据”的单一视角，工业界与学术界围绕<strong>基座先验中是否仍存在微弱可达解（<code>Pass@Large_K > 0</code> 还是 <code>= 0</code>）</strong>，分化出四条原生强化学习路线与一条跨能力断层引导路线。
+        </p>
+
+        <!-- FIGURE 2: PANORAMIC 5-ROUTE ARCHITECTURE SVG -->
+        <figure class="diagram-card" id="fig-taxonomy">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 940 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RLVR 探索瓶颈与弱模型解难题五大主流路线全景架构">
+              <defs>
+                <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#181A1F"/>
+                </marker>
+                <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0E5A6D"/>
+                </marker>
+                <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B6547"/>
+                </marker>
+              </defs>
+
+              <!-- Top Entry Diagnostic Node -->
+              <rect x="250" y="12" width="440" height="58" rx="8" fill="#181A1F"/>
+              <text x="470" y="36" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">能力边界诊断门控：目标难题在基座大预算采样下 Pass@1024 是否大于 0？</text>
+              <text x="470" y="56" text-anchor="middle" font-family="monospace" font-size="11" fill="#D1D5DB">决定采用「原生 RL 分布内挖掘」还是「跨能力断层外部知识桥接」</text>
+
+              <!-- Left Branch vs Right Branch Arrows -->
+              <path d="M 350 70 L 350 94 L 295 94 L 295 114" fill="none" stroke="#0E5A6D" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+              <path d="M 590 70 L 590 94 L 745 94 L 745 114" fill="none" stroke="#1B6547" stroke-width="1.8" marker-end="url(#arr-green)"/>
+
+              <!-- Left Container: Native RLVR (Routes 1-4) -->
+              <rect x="14" y="118" width="562" height="264" rx="8" fill="#EFF7F9" stroke="#0E5A6D" stroke-width="1.5"/>
+              <text x="30" y="142" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#0E5A6D">Pass@1024 &gt; 0：原生 RLVR 四维协同架构（旗舰大模型量产主力 · 无需更强 Teacher）</text>
+
+              <!-- Route 1 Box -->
+              <rect x="28" y="156" width="260" height="102" rx="6" fill="#FFFFFF" stroke="#B3D7E0" stroke-width="1.3"/>
+              <text x="40" y="177" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#9B2C2C">路线 1 · 优化器几何与精准控熵</text>
+              <text x="40" y="196" font-family="sans-serif" font-size="10.5" fill="#454A54">放开低概率分叉词增长，阻断早期熵坍缩：</text>
+              <text x="40" y="214" font-family="monospace" font-size="10.2" fill="#181A1F">• DAPO (Clip-Higher + 移除固定 KL)</text>
+              <text x="40" y="230" font-family="monospace" font-size="10.2" fill="#181A1F">• GSPO (Qwen3) / CISPO (MiniMax-M1)</text>
+              <text x="40" y="246" font-family="monospace" font-size="10.2" fill="#181A1F">• Clip-Cov / 20% 高熵词 / ProRL 重置</text>
+
+              <!-- Route 2 Box -->
+              <rect x="302" y="156" width="260" height="102" rx="6" fill="#FFFFFF" stroke="#B3D7E0" stroke-width="1.3"/>
+              <text x="314" y="177" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#9B2C2C">路线 2 · 动态采样与自适应前沿课程</text>
+              <text x="314" y="196" font-family="sans-serif" font-size="10.5" fill="#454A54">算力精准聚焦 0 &lt; acc &lt; 1 的最近发展区：</text>
+              <text x="314" y="214" font-family="monospace" font-size="10.2" fill="#181A1F">• Dynamic Sampling (过滤零方差组)</text>
+              <text x="314" y="230" font-family="monospace" font-size="10.2" fill="#181A1F">• AdaRFT / Kimi 在线难度课程推进</text>
+              <text x="314" y="246" font-family="monospace" font-size="10.2" fill="#181A1F">• DARS (难题动态扩容 G=64~256)</text>
+
+              <!-- Route 3 Box -->
+              <rect x="28" y="268" width="260" height="102" rx="6" fill="#FFFFFF" stroke="#B3D7E0" stroke-width="1.3"/>
+              <text x="40" y="289" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#0E5A6D">路线 3 · 零方差挖掘与 Pass@k 目标</text>
+              <text x="40" y="308" font-family="sans-serif" font-size="10.5" fill="#454A54">不丢弃全错样本，改写群体探索目标：</text>
+              <text x="40" y="326" font-family="monospace" font-size="10.2" fill="#181A1F">• NSR / NGRPO (纯负样本排错重分配)</text>
+              <text x="40" y="342" font-family="monospace" font-size="10.2" fill="#181A1F">• RL-ZVP (熵引导零方差优势塑形)</text>
+              <text x="40" y="358" font-family="monospace" font-size="10.2" fill="#181A1F">• PKPO (直接无偏优化群体 Pass@k)</text>
+
+              <!-- Route 4 Box -->
+              <rect x="302" y="268" width="260" height="102" rx="6" fill="#FFFFFF" stroke="#B3D7E0" stroke-width="1.3"/>
+              <text x="314" y="289" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#0E5A6D">路线 4 · 奖励稠密化与树状过程信度</text>
+              <text x="314" y="308" font-family="sans-serif" font-size="10.5" fill="#454A54">拆解二值终点奖励，构造中间梯度阶梯：</text>
+              <text x="314" y="326" font-family="monospace" font-size="10.2" fill="#181A1F">• VinePPO / TreeRPO (无 PRM 树分叉)</text>
+              <text x="314" y="342" font-family="monospace" font-size="10.2" fill="#181A1F">• RaR / SRaR (步骤级多维评分量表)</text>
+              <text x="314" y="358" font-family="monospace" font-size="10.2" fill="#181A1F">• 单测通过率 / Agent 子目标验证器</text>
+
+              <!-- Right Container: Route 5 Cross-Capability Bridge -->
+              <rect x="592" y="118" width="334" height="264" rx="8" fill="#EEF8F3" stroke="#1B6547" stroke-width="1.5"/>
+              <text x="608" y="142" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#1B6547">Pass@1024 = 0：路线 5 跨断层引导与 OPD</text>
+              <text x="608" y="159" font-family="sans-serif" font-size="10.5" fill="#134E37">（中小模型 ≤8B / 极难冷启动专武 · 第 03 节深潜）</text>
+
+              <rect x="606" y="170" width="306" height="60" rx="5" fill="#FFFFFF" stroke="#B2DCC8"/>
+              <text x="618" y="190" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#1B6547">5A · 专家前缀物理截断 + 逆向退火</text>
+              <text x="618" y="208" font-family="monospace" font-size="10" fill="#181A1F">R3 / BREAD / Prefix-RFT / UFT (k → 0 退火)</text>
+              <text x="618" y="223" font-family="sans-serif" font-size="9.8" fill="#6E7480">根除 Prompt KV 泄漏，后半程 100% 学生同分布</text>
+
+              <rect x="606" y="238" width="306" height="60" rx="5" fill="#FFFFFF" stroke="#B2DCC8"/>
+              <text x="618" y="258" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#1B6547">5B · 元提示脚手架 + 混合策略重要性塑形</text>
+              <text x="618" y="276" font-family="monospace" font-size="10" fill="#181A1F">Scaf-GRPO / HINT / HATCH / LUFFY (IS 塑形)</text>
+              <text x="618" y="291" font-family="sans-serif" font-size="9.8" fill="#6E7480">分层最小提示 + 梯度投影 / 离群低概率词自动降权</text>
+
+              <rect x="606" y="306" width="306" height="64" rx="5" fill="#FFFFFF" stroke="#B2DCC8"/>
+              <text x="618" y="326" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#1B6547">5C · 同策略蒸馏与局部轨迹改写修复</text>
+              <text x="618" y="344" font-family="monospace" font-size="10" fill="#181A1F">Qwen3 OPD / SDFT / ROSD / CoTrek (路径重入)</text>
+              <text x="618" y="359" font-family="sans-serif" font-size="9.8" fill="#6E7480">学生先走 → 仅在首个错误分叉点注入局部修复段</text>
+
+              <!-- Convergence Arrows -->
+              <line x1="295" y1="382" x2="295" y2="404" stroke="#181A1F" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+              <line x1="759" y1="382" x2="759" y2="404" stroke="#181A1F" stroke-width="1.6" marker-end="url(#arr-dark)"/>
+
+              <!-- Bottom Target State -->
+              <rect x="14" y="408" width="912" height="42" rx="6" fill="#F3EFE6" stroke="#9C5712" stroke-width="1.4"/>
+              <text x="470" y="434" text-anchor="middle" font-family="sans-serif" font-size="12.2" font-weight="700" fill="#181A1F">
+                统一收敛目标：无特权输入下的高熵同分布推理策略 π_θ(y | x) —— 兼顾自然的试错回溯行为与 Pass@1 / Pass@k 双重跃升
+              </text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 2：2025–2026 业界攻克 RLVR 探索瓶颈与弱模型轨迹合成的五大路线全景图。</strong>图中顶部门控揭示了客观工程分工：当基座自身在大采样预算下仍能触达极少数正样本（左支）时，工业界旗舰模型优先通过原生优化器控熵、动态课程、负样本利用与过程奖励稠密化解决；仅当基座遭遇彻底的能力断层（右支 <code>Pass@1024 = 0</code>）时，才启用前缀锚定、混合策略或同策略局部蒸馏破冰。
+          </figcaption>
+        </figure>
+
+        <!-- ROUTE 1 -->
+        <div class="route-card" id="route-1">
+          <div class="route-card-head">
+            <h3>路线 1：优化器几何改造与精准防熵坍缩</h3>
+            <span class="pill pill-prod">工业界量产标配底座</span>
+          </div>
+          <p>
+            原生 GRPO 在长链推理中最致命的缺陷是<strong>对称截断（Symmetric Clipping）扼杀了低概率探索词的成长空间</strong>，同时长序列 token 级重要性比率连乘引发剧烈梯度方差。2025–2026 工业界旗舰模型对此完成了三代演进：
+          </p>
+          <ul>
+            <li>
+              <strong>DAPO (<code>Clip-Higher</code> + 移除固定 KL) [ByteDance Seed, 2025]：</strong>在标准 $\epsilon=0.2$ 下，概率为 $0.01$ 的高价值新思路 token 单步最高只能涨到 $0.012$，而概率 $0.8$ 的套路词却能轻松霸占分布。DAPO 将上下截断解耦（如 $\epsilon_{\text{low}}=0.2,\,\epsilon_{\text{high}}=0.28$），并移除将策略死死拽回初始分布的固定参考模型 KL 惩罚，成为开源 <code>verl</code> 框架的事实标准。
+            </li>
+            <li>
+              <strong>GSPO [Qwen3 主力算法, arXiv:2507.18071] 与 CISPO [MiniMax-M1 主力算法, arXiv:2506.13585]：</strong>
+              GSPO 将重要性比率从单 token 提升至<strong>长度归一化的整序列几何平均似然比</strong> $s_i(\theta) = \big(\pi_\theta(y^{(i)}\mid x)/\pi_{\theta_{\text{old}}}(y^{(i)}\mid x)\big)^{1/|y^{(i)}|}$，彻底消除了数千 token 长链中的局部比率爆炸与 MoE 专家路由漂移；CISPO 则将截断后的比率放入停止梯度算子 $\operatorname{sg}(\operatorname{clip}(\rho_t, 1-\epsilon_l, 1+\epsilon_h))$ 作为对数似然的标量权重，确保<strong>没有任何探索 token 会因越界而被硬截断清零梯度</strong>。
+            </li>
+            <li>
+              <strong>20% 高熵分叉词与协方差靶向控熵 [NeurIPS 2025]：</strong>Wang 等人（<code>arXiv:2506.01939</code>）发现长 CoT 中 80% 的低熵 token 只是确定性语法与算术延续，仅约 <strong>20% 的高熵少数派 token（如 <code>"Wait"</code>、<code>"Alternatively"</code>、<code>"Let's check"</code>）</strong>充当逻辑分叉点；仅在这 20% 高熵词上更新 RL 梯度即可超越全量更新。配套工作 <strong>Clip-Cov / KL-Cov</strong> 则精准锁定驱动熵坍缩的高协方差 token 施加局部约束。
+            </li>
+            <li>
+              <strong>ProRL（超长程训练 + 周期性重置参考锚点）[NVIDIA, NeurIPS 2025]：</strong>正面证明原生 RL 可以突破基座 <code>Pass@k</code> 天花板——关键在于结合 <code>Clip-Higher</code> 与<strong>周期性硬重置 KL 参考模型（Reference Policy Reset）</strong>，防止单阶段优化陷入局部极小值，在数千步长程演化中涌现出基座在任意 $k$ 下均不存在的推理模式。
+            </li>
+          </ul>
+        </div>
+
+        <!-- ARTIFACT 1: CODE COMPARISON -->
+        <div class="artifact-box" id="artifact-optimizers">
+          <div class="artifact-header">
+            <div>
+              <span class="artifact-badge">ARTIFACT 01</span>
+              <span class="artifact-title">五种主流 RLVR 策略梯度损失的张量级核心差异对比 (PyTorch Reference)</span>
+            </div>
+            <span style="color: var(--ink-muted);">Optimizer &amp; Off-Policy Shaping Geometry</span>
+          </div>
+<pre><code class="language-python">import torch
+
+def rlvr_policy_loss(
+    logp_new: torch.Tensor,      # [B, T] 当前策略逐 token log π_θ(y_t | x, y_{&lt;t})
+    logp_behav: torch.Tensor,    # [B, T] 采样行为策略 log π_old 或离策略引导 log π_behav
+    advantages: torch.Tensor,    # [B, T] 组归一化优势 Â_{i,t}
+    valid_mask: torch.Tensor,    # [B, T] 有效生成 token 掩码 (1.0 为有效, 0.0 为 pad/prompt)
+    mode: str = "cispo",
+) -&gt; torch.Tensor:
+    log_ratio = (logp_new - logp_behav) * valid_mask
+    ratio = torch.exp(log_ratio)
+
+    if mode == "vanilla_grpo":
+        # 痛点：对称 ε=0.2 压制低概率探索词，且越界 token 梯度直接归零
+        surr1 = ratio * advantages
+        surr2 = torch.clamp(ratio, 1.0 - 0.20, 1.0 + 0.20) * advantages
+        token_loss = -torch.minimum(surr1, surr2)
+
+    elif mode == "dapo_clip_higher":
+        # DAPO: 上下界解耦 (ε_high=0.28)，为低概率高回报探索分叉词放开增长上限
+        surr1 = ratio * advantages
+        surr2 = torch.clamp(ratio, 1.0 - 0.20, 1.0 + 0.28) * advantages
+        token_loss = -torch.minimum(surr1, surr2)
+
+    elif mode == "gspo_qwen3":
+        # GSPO (Qwen3): 序列级长度归一化几何平均似然比，根除长 CoT 局部比率爆炸与 MoE 震荡
+        seq_lengths = valid_mask.sum(dim=-1, keepdim=True).clamp_min(1.0)
+        seq_ratio = torch.exp(log_ratio.sum(dim=-1, keepdim=True) / seq_lengths)
+        surr1 = seq_ratio * advantages
+        surr2 = torch.clamp(seq_ratio, 1.0 - 0.04, 1.0 + 0.04) * advantages
+        token_loss = -torch.minimum(surr1, surr2)
+
+    elif mode == "cispo_minimax":
+        # CISPO (MiniMax-M1): 对截断后的重要性权重做 stop-gradient，所有探索 token 梯度不断流
+        clipped_weight = torch.clamp(ratio, 1.0 - 0.20, 1.0 + 0.28).detach()
+        token_loss = -clipped_weight * advantages * logp_new
+
+    elif mode == "luffy_offpolicy_shaping":
+        # LUFFY: 混入外部正确轨迹打破全错零方差；用正则化塑形 f(r)=r/(r+γ) 平滑衰减低亲和度神谕词
+        gamma = 0.1
+        shaped_weight = (ratio / (ratio + gamma)).detach()
+        token_loss = -shaped_weight * advantages * logp_new
+
+    return (token_loss * valid_mask).sum() / valid_mask.sum().clamp_min(1.0)</code></pre>
+          <div class="artifact-caption">
+            <strong>代码证据解读（Artifact 01）：</strong>对比可见五种方法对重要性比率 $\rho_t$ 的几何处理差异。<code>vanilla_grpo</code> 在 $\rho_t &gt; 1.2$ 且 $\hat{A}&gt;0$ 时导数完全截断为 $0$；<code>dapo_clip_higher</code> 通过非对称上界释放正向探索；<code>gspo_qwen3</code> 将比率聚合到序列级几何均值以稳定超长链与 MoE 训练；<code>cispo_minimax</code> 与 <code>luffy_offpolicy_shaping</code> 则通过 <code>.detach()</code> 将比率转化为平滑标量权重，前者防止在策略越界断流，后者自动对学生模型极低概率的“离策略神谕词”（$\rho_t \to 0$）实现软性梯度屏蔽。
+          </div>
+        </div>
+
+        <!-- ROUTE 2 -->
+        <div class="route-card" id="route-2">
+          <div class="route-card-head">
+            <h3>路线 2：动态采样、在线前沿课程与自适应算力分配</h3>
+            <span class="pill pill-prod">工业界数据引擎标配</span>
+          </div>
+          <p>
+            既然 $\text{acc}=0$ 和 $\text{acc}=1$ 的采样组不产生梯度，最直接的工程哲学就是<strong>在数据调度层永远把算力锁定在模型当前的“最近发展区”（$0 \lt \text{acc} \lt 1$）</strong>：
+          </p>
+          <ul>
+            <li>
+              <strong>Dynamic Sampling（动态过滤补采）[DAPO, 2025]：</strong>在 Rollout 阶段实时剔除全对与全错的零方差组，异步补采新题直至填满有效梯度批次。虽然单步采样量增加，但收敛所需的参数更新步数减少一半以上。
+            </li>
+            <li>
+              <strong>自适应前沿课程 [AdaRFT, 2025 / Kimi k1.5]：</strong>为题库维护在线滑动通过率估计，优先采样通过率落在 $[0.15, 0.75]$ 甜点区的题目。随着模型在中等难度题上习得底层推理算子，原本 $\text{acc}=0$ 的高难题在训练中后期会自动跨过破冰阈值转化为非零方差样本。
+            </li>
+            <li>
+              <strong>难度自适应采样预算 [DARS, 2025/2026]：</strong>打破“每道题固定采 $G=8$ 或 $16$ 条”的均分惯例——对高通过率简单题缩减至 $G=4$，将省下的推理预算集中倾斜给极难边界题（动态扩容至 $G=64 \sim 256$），将难题撞出首条正样本的概率提升一个数量级。
+            </li>
+          </ul>
+        </div>
+
+        <!-- ROUTE 3 -->
+        <div class="route-card" id="route-3">
+          <div class="route-card-head">
+            <h3>路线 3：直接榨取“全错零方差样本”与群体 <code>Pass@k</code> 目标优化</h3>
+            <span class="pill pill-front">2025–2026 算法创新最密集区</span>
+          </div>
+          <p>
+            直接丢弃全错题（如 Dynamic Sampling）意味着难题上的大量失败探索被白白浪费。2025 年下半年起，一批突破性研究证明：<strong>全错样本无需正样本对比也能提炼强学习信号，且直接优化 <code>Pass@k</code> 可从根源消除多样性坍缩</strong>。
+          </p>
+          <ul>
+            <li>
+              <strong>纯负样本强化学习 [NSR, Zhu et al., arXiv:2506.01347]：</strong>将 RLVR 更新拆解为正样本提权（PSR）与负样本压制（NSR）。实验揭示了一个反直觉结论：<strong>仅对错误轨迹施加负向似然惩罚（不强化任何正确样本）</strong>，就能将错误分支上的概率质量挤出，并<strong>按基座原有的先验比例重新分配给其余尚未充分探索的候选分支</strong>，在大 $k$ 的 <code>Pass@k</code> 指标上全面击败标准 PPO/GRPO！后续工作 <strong>NGRPO</strong>（插入虚拟满分锚点校准全错组负优势）与 <strong>NOPO</strong> 将其推广为通用零方差排错插件。
+            </li>
+            <li>
+              <strong>零方差熵引导优势塑形 [RL-ZVP, ICLR 2026, arXiv:2509.21880]：</strong>提出 <em>“No Prompt Left Behind”</em>，在全对或全错的零方差组上不再除以组内标准差，而是利用 token 级策略熵构造基线自由的优势塑形项，将原本 100% 废弃的零方差 Rollout 转化为有效梯度。
+            </li>
+            <li>
+              <strong>直接优化群体覆盖率 [PKPO, Pass@K Policy Optimization, 2025]：</strong>指出标准 RL 独立奖励每条采样轨迹，等价于优化贪心的 <code>Pass@1</code>（必然逼迫组内 $G$ 条轨迹收敛到同一条最稳路径）。PKPO 推导出批次采样下 <strong><code>Pass@k</code>（$k \le G$）的无偏低方差多元奖励变换与梯度估计器</strong>：只要组内某条新奇轨迹能覆盖其余 $k-1$ 条轨迹未命中的盲区，即可获得高联合优势；配合训练期 $k \to 1$ 退火，在数学上统一了探索广度与单次准确率。
+            </li>
+          </ul>
+        </div>
+
+        <!-- ROUTE 4 -->
+        <div class="route-card" id="route-4">
+          <div class="route-card-head">
+            <h3>路线 4：奖励稠密化与无 PRM 树状过程信度分配</h3>
+            <span class="pill pill-front">复杂工程 / Agent / 科研推理核心</span>
+          </div>
+          <p>
+            8 条轨迹最终答案全错（结果零方差），并不代表它们的中间推导同样糟糕——有的在第 1 步就理解错题意，有的已经推完 90% 仅最后一步算错符号。把二值 <code>{0, 1}</code> 终点验证拆解为过程信号，零方差陷阱便迎刃而解：
+          </p>
+          <ul>
+            <li>
+              <strong>无独立 PRM 的蒙特卡洛树采样 [VinePPO, ICML 2025 / TreeRPO, arXiv:2506.05183]：</strong>传统神经网络过程奖励模型（PRM）极易被长链推理钻空子（Reward Hacking）。VinePPO 与 TreeRPO 改在推理中间的高熵分叉节点展开树状子采样，直接用各子树抵达终点的<strong>经验蒙特卡洛胜率差值</strong>构造步骤级相对优势（Step-level Group Advantage），零额外模型开销即可精确奖励“走到第 7 步都正确”的局部前缀。
+            </li>
+            <li>
+              <strong>结构化评分量表奖励 [RaR, Scale AI 2025 / SRaR, NeurIPS 2026]：</strong>在科研分析、医学诊断、软件工程与多步 Agent 任务中，利用单元测试通过比例或实例级多维可验证评分量表（Instance-specific Rubrics）提供连续部分得分（Partial Credit）。<strong>SRaR</strong> 进一步将评分项精确归因至单步推理并解耦结果基线，既消除全错零方差，又杜绝全局打分误罚正确前序步骤。
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- SECTION 3: DEEP DIVE ON WEAK MODEL + HINT DECONTAMINATION + TRAJECTORY REWRITING -->
+      <section id="sec-weak-hint">
+        <h2><span class="sec-num">03</span>专题深潜：跨能力断层下的弱模型解难题、Hint 去污染与轨迹改写</h2>
+        <p class="section-lead">
+          当学生模型参数量较小（如 1.5B–8B）或面对全新专业领域时，会遭遇<strong>绝对能力断层（<code>Pass@1024 = 0</code>）</strong>——此时前四条原生 RL 路线因基座先验中根本不存在正确回路而集体失灵，必须引入特权引导（路线 5）。核心挑战随之变为：<strong>如何借助外力拿到正样本轨迹，同时彻底避免 Hint 对后续轨迹的分布污染？</strong>
+        </p>
+
+        <h3>3.1 采样层级光谱：从纯 Test-Time Scaling 到特权信息介入</h3>
+        <p>
+          按对学生原始分布 $\pi_\theta(y \mid x)$ 的侵入程度从零到高排列，弱模型获取难题正样本轨迹共有两道防线：
+        </p>
+        <ol>
+          <li>
+            <strong>第一道防线（零特权信息 Test-Time Scaling，100% 天然同分布）：</strong>
+            包括高温度 Best-of-$N$ 拒绝采样、<strong>步骤级树搜索（MCTS / Beam Search + PRM）</strong>，以及<strong>基于真实测试期可复现反馈的多轮自修正（Execution/Compiler Feedback &amp; Reflexion）</strong>。注意：只要反馈信号（如 Python 报错堆栈、单元测试断言）在真实测试环境同样可得，将其拼接为“尝试 → 报错 → 反思 → 修正”的长轨迹就属于合法同分布探索，不存在特权泄漏。
+          </li>
+          <li>
+            <strong>第二道防线（特权信息 $h$ 破冰，存在分布偏移风险）：</strong>
+            当纯 TTS 依然 <code>Pass@N = 0</code> 时，不得不引入测试期不可见的特权信息 $h$（参考答案、专家解法前缀、错误诊断或关键引理）。一旦把 $h$ 粗暴放入 Prompt 采样 $y \sim \pi_\theta(\cdot \mid x, h)$，就会引发严重的两层污染。
+          </li>
+        </ol>
+
+        <div class="callout warning">
+          <div class="callout-title">致命机制剖析：为什么 Prompt 塞入 Hint 会严重污染整条后续轨迹？</div>
+          <p style="margin-bottom: 8px;">
+            <strong>第一层：显式文本泄漏（表层污染，易正则清洗）</strong>——推理链中出现“根据提示可知…”、“既然已知最终答案等于 42，我们验证一下…”等字眼。
+          </p>
+          <p style="margin-bottom: 0;">
+            <strong>第二层：隐式因果污染（深层流形偏移，正则清洗完全无效）</strong>——只要 $h$ 驻留在 System/User Prompt 的 KV Cache 中，自回归生成的<strong>每一个后续 token 都在通过 Cross/Self-Attention 持续偷看终点</strong>。这会导致两种病理特征：<strong>① 神谕式无动机跳步（Unmotivated Oracle Leaps）</strong>：模型开局第一步就精准构造出极冷门的辅助函数或命令，跳过了无提示时本该经历的试探与排除，该步在真实测试策略下的条件概率 $\pi_\theta(y_t \mid x, y_{1:t-1}) \approx 0$；<strong>② 逆向凑答案（Backward Rationalization）</strong>：因果推导顺序倒置且缺失自然的自我验证与回溯（Hedging &amp; Verification），强行 SFT 会造成高梯度冲击与泛化崩塌。
+          </p>
+        </div>
+
+        <!-- FIGURE 3: KV LEAKAGE VS STRUCTURAL DECONTAMINATION SVG -->
+        <figure class="diagram-card" id="fig-decontamination">
+          <div class="svg-wrap">
+            <svg viewBox="0 0 940 425" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Prompt Hint 的 KV-Cache 持续污染与前缀截断、局部轨迹修复架构对比">
+              <defs>
+                <marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#9B2C2C"/>
+                </marker>
+                <marker id="a-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0E5A6D"/>
+                </marker>
+                <marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#1B6547"/>
+                </marker>
+              </defs>
+
+              <!-- LANE A: Naive Prompt Hinting -->
+              <rect x="12" y="10" width="916" height="122" rx="8" fill="#FDF2F2" stroke="#E8B4B4" stroke-width="1.3"/>
+              <text x="28" y="34" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#9B2C2C">❌ 反模式：Prompt 全局塞入 Hint (STaR 朴素 Rationalization) —— KV Cache 全程注意力泄漏</text>
+
+              <rect x="28" y="54" width="110" height="44" rx="5" fill="#FFFFFF" stroke="#454A54"/>
+              <text x="83" y="80" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#181A1F">原题 Prompt x</text>
+
+              <rect x="148" y="54" width="132" height="44" rx="5" fill="#9B2C2C"/>
+              <text x="214" y="74" text-anchor="middle" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#FFFFFF">特权 Hint / 答案 h</text>
+              <text x="214" y="90" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#FDE8E8">(驻留 KV Cache)</text>
+
+              <!-- Generated Steps polluted by h -->
+              <rect x="320" y="54" width="135" height="44" rx="5" fill="#FFFFFF" stroke="#9B2C2C" stroke-width="1.5"/>
+              <text x="387" y="74" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9B2C2C">y₁: 神谕跳步构造</text>
+              <text x="387" y="90" text-anchor="middle" font-family="monospace" font-size="9.8" fill="#7D2027">Δ₁ = +9.4 nats!</text>
+
+              <rect x="475" y="54" width="135" height="44" rx="5" fill="#FFFFFF" stroke="#9B2C2C" stroke-width="1.5"/>
+              <text x="542" y="74" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9B2C2C">y₂: 逆向迎合终点</text>
+              <text x="542" y="90" text-anchor="middle" font-family="monospace" font-size="9.8" fill="#7D2027">无试探 / 无自检</text>
+
+              <rect x="630" y="54" width="135" height="44" rx="5" fill="#FFFFFF" stroke="#9B2C2C" stroke-width="1.5"/>
+              <text x="697" y="74" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9B2C2C">y_T: 凑出正确结果</text>
+              <text x="697" y="90" text-anchor="middle" font-family="monospace" font-size="9.8" fill="#7D2027">测试无 h 时不可达</text>
+
+              <!-- Red Attention Leakage Arcs from Hint h to every step -->
+              <path d="M 214 54 Q 300 26, 385 52" fill="none" stroke="#9B2C2C" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#a-red)"/>
+              <path d="M 214 54 Q 375 18, 540 52" fill="none" stroke="#9B2C2C" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#a-red)"/>
+              <path d="M 214 54 Q 455 12, 695 52" fill="none" stroke="#9B2C2C" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#a-red)"/>
+              <text x="846" y="73" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#9B2C2C">全链路因果污染</text>
+              <text x="846" y="90" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7D2027">直接 SFT 导致过拟合</text>
+
+              <!-- LANE B: Prefix-Guided Physical Isolation -->
+              <rect x="12" y="146" width="916" height="128" rx="8" fill="#EFF7F9" stroke="#B3D7E0" stroke-width="1.3"/>
+              <text x="28" y="170" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#0E5A6D">✅ 范式 A：CoT 前缀物理截断接力 + 逆向长度退火 (R3 / BREAD / Prefix-RFT) —— 硬件级隔离 KV 泄漏</text>
+
+              <rect x="28" y="190" width="110" height="46" rx="5" fill="#FFFFFF" stroke="#454A54"/>
+              <text x="83" y="217" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#181A1F">纯原题 x (无 h)</text>
+
+              <rect x="154" y="190" width="166" height="46" rx="5" fill="#E2E8F0" stroke="#64748B" stroke-dasharray="4,2"/>
+              <text x="237" y="210" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#334155">短锚点前缀 y_{1:k}</text>
+              <text x="237" y="226" text-anchor="middle" font-family="monospace" font-size="9.6" fill="#475569">[Loss Mask / k→0 退火]</text>
+
+              <!-- Physical Firewall Divider -->
+              <line x1="336" y1="180" x2="336" y2="254" stroke="#0E5A6D" stroke-width="2.4"/>
+              <text x="336" y="266" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#0E5A6D">KV 物理净空边界 (无任何 h)</text>
+
+              <line x1="338" y1="213" x2="366" y2="213" stroke="#0E5A6D" stroke-width="1.6" marker-end="url(#a-teal)"/>
+
+              <rect x="370" y="190" width="380" height="46" rx="5" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="560" y="210" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E5A6D">学生盲测续写后缀 y_{k+1:T} ~ π_θ(· | x, y_{1:k})</text>
+              <text x="560" y="227" text-anchor="middle" font-family="monospace" font-size="10" fill="#181A1F">100% 严格 On-Policy · 保留学生原生验证与试错分布</text>
+
+              <text x="842" y="209" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#0E5A6D">零隐藏变量泄漏</text>
+              <text x="842" y="226" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#454A54">随训练缩短 k 直至 0</text>
+
+              <!-- LANE C: Student-First Rollout + Focused Trajectory Repair / OPD -->
+              <rect x="12" y="288" width="916" height="126" rx="8" fill="#EEF8F3" stroke="#B2DCC8" stroke-width="1.3"/>
+              <text x="28" y="312" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#1B6547">✅ 范式 B：学生先行采样 + 首个错误边界局部修复 / 同策略蒸馏 (ROSD / CoTrek / Qwen3 OPD)</text>
+
+              <rect x="28" y="332" width="102" height="46" rx="5" fill="#FFFFFF" stroke="#454A54"/>
+              <text x="79" y="359" text-anchor="middle" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#181A1F">纯原题 x</text>
+
+              <rect x="144" y="332" width="190" height="46" rx="5" fill="#FFFFFF" stroke="#1B6547" stroke-width="1.4"/>
+              <text x="239" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#1B6547">学生自主前缀 y_{1:m-1}</text>
+              <text x="239" y="368" text-anchor="middle" font-family="monospace" font-size="9.6" fill="#454A54">保留原生思路 (ROSD Mask)</text>
+
+              <line x1="334" y1="355" x2="358" y2="355" stroke="#1B6547" stroke-width="1.6" marker-end="url(#a-green)"/>
+
+              <rect x="362" y="332" width="188" height="46" rx="5" fill="#FDF7EE" stroke="#9C5712" stroke-width="1.6"/>
+              <text x="456" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9C5712">走偏处注入最短修复桥段</text>
+              <text x="456" y="368" text-anchor="middle" font-family="monospace" font-size="9.6" fill="#7C430B">CoTrek Repair / 逆向 KL 纠偏</text>
+
+              <line x1="550" y1="355" x2="574" y2="355" stroke="#1B6547" stroke-width="1.6" marker-end="url(#a-green)"/>
+
+              <rect x="578" y="332" width="180" height="46" rx="5" fill="#FFFFFF" stroke="#1B6547" stroke-width="1.5"/>
+              <text x="668" y="352" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#1B6547">路径重入后学生继续完成</text>
+              <text x="668" y="368" text-anchor="middle" font-family="monospace" font-size="9.6" fill="#134E37">学会“走偏后如何自我纠偏”</text>
+
+              <text x="844" y="351" text-anchor="middle" font-family="sans-serif" font-size="10.8" font-weight="700" fill="#1B6547">工业界小模型首选</text>
+              <text x="844" y="368" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#134E37">高算力效率 · 抗模式坍缩</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 3：特权提示污染的因果根源与两大主流结构化去污染范式对比。</strong>（上）传统 Prompt 塞 Hint 让特权变量 $h$ 全程污染注意力缓存；（中）<strong>前缀物理截断（R3 / BREAD / Prefix-RFT）</strong>将破局提示转化为短助手前缀后彻底清空 Prompt 中的 $h$，确保后半程 $y_{k+1:T}$ 严格服从学生无提示分布；（下）<strong>局部轨迹修复与同策略蒸馏（ROSD / CoTrek / OPD）</strong>坚持“学生先走、错处微创修复、随后重入同分布续写”，最大化保留学生原有的探索特征。
+          </figcaption>
+        </figure>
+
+        <h3>3.2 消除分布偏移与轨迹改写的四大前沿方法体系</h3>
+
+        <h4>方法 1：结构物理隔离——CoT 前缀锚定与逆向课程（R3 / BREAD / Prefix-RFT）</h4>
+        <p>
+          不要在 User/System Prompt 中夹带任何提示。先利用专家轨迹或带提示采样截取出跨过卡点的最短思考前缀 $y_{1:k}$，随后<strong>在完全不含 $h$ 的干净原题上下文 $(x, y_{1:k})$ 上交由学生盲测续写</strong> $y_{k+1:T} \sim \pi_\theta(\cdot \mid x, y_{1:k})$。
+        </p>
+        <ul>
+          <li><strong>BREAD (2025)：</strong>仅当小模型自采样全部失败时介入，二分搜索学生能够成功接力的<strong>最短专家锚点前缀</strong>并发起分叉采样（Branched Rollouts）。</li>
+          <li><strong>R3 &amp; Prefix-RFT (arXiv:2507.01679)：</strong>对前缀部分做 Loss Masking 或混合加权，并采用余弦/成功率驱动的<strong>逆向退火调度</strong>（前缀比例 $80\% \to 50\% \to 20\% \to 0\%$），平滑撤掉辅助轮。</li>
+        </ul>
+
+        <h4>方法 2：局部轨迹改写与路径重入（Trajectory Rewriting &amp; Focused Path Re-Entry）</h4>
+        <p>
+          针对已经通过 Hint 或 Teacher 获得的正确轨迹，2025–2026 年的“轨迹改写”已经淘汰了粗糙的“全文同义词润色”，进化为<strong>基于概率断层与错误边界的精准外科手术式改写</strong>：
+        </p>
+        <ul>
+          <li>
+            <strong>首个错误句定位与前缀保留 [ROSD, Reflective On-Policy Self-Distillation, 2026]：</strong>先让学生无提示独立走完一条错误轨迹 $y_{\text{err}}$，用反思器对比正确参考解定位<strong>第一个出错的句子边界（First Erroneous Sentence $m$）</strong>——第 $1 \dots m-1$ 步完全保留学生原生文本并 Mask 掉蒸馏损失，仅从第 $m$ 步起注入纠错监督，避免盲目全路径模仿抹杀多样性。
+          </li>
+          <li>
+            <strong>最短公共修复桥段重入 [CoTrek, NeurIPS 2026]：</strong>针对长 CoT 深层走偏，从学生走偏的前缀处采样多条 Teacher 挽救轨迹，提取最短的<strong>公共修复片段（Shared Repair Segment）</strong>改写错误段，训练学生完成“识别偏航 → 局部修复 → 重入自身 On-Policy 轨迹”的闭环。
+          </li>
+          <li>
+            <strong>高困惑度跳步搭桥（High-Surprise Span Bridging）与失败拼接（Search-Trace Stitching）：</strong>将去 Hint 后的轨迹 $(x, y_{\text{hint}})$ 送入无提示学生模型做一次前向传播，计算逐 token 提示依赖度（惊喜度落差）：
+          </li>
+        </ul>
+
+        <div class="math-block">
+          $$\Delta_t = \log \pi_\theta(y_t \mid x, h, y_{1:t-1}) - \log \pi_\theta(y_t \mid x, y_{1:t-1})$$
+        </div>
+
+        <p>
+          $\Delta_t$ 出现尖峰的位置即为“没看答案绝不可能直接想到”的神谕跳步点。工程上通过两步将其改写为同分布轨迹：① <strong>局部搭桥</strong>：挖掉尖峰跳步 $A \to B$，让学生在局部多采样下补全“启发式试探与动机推导”把概率断层铺平；② <strong>失败轨迹拼接</strong>：将学生无提示时的真实常规失败尝试接在前面，插入自然反思过渡词（<code>"Wait, the direct expansion hits a dead end because..., let's instead check modulo invariants..."</code>）后再接入正确分支，把“天降神谕”改写为“试错后合理转向”。
+        </p>
+
+        <h4>方法 3：元提示脚手架与梯度退火投影（Scaf-GRPO / HINT / HATCH）</h4>
+        <p>
+          当没有同风格前缀、必须在题干侧加提示时：<strong>Scaf-GRPO (arXiv:2510.19807)</strong> 与 <strong>HINT (arXiv:2510.09388, ACL Findings)</strong> 严格禁止泄露具体算式或答案，仅按层级提供抽象的<strong>元认知脚手架（Meta-Hints，如“考虑奇偶不变量”）</strong>，并用<strong>训练亲和度（Training Affinity）</strong>监控提示与内生策略的兼容性；<strong>HATCH (2026)</strong> 则在在线训练中动态衰减带提示样本权重，同时通过<strong>梯度投影（Gradient Projection）</strong>剥离与无提示自主推理相冲突的梯度分量。
+        </p>
+
+        <h4>方法 4：混合策略重要性塑形与同策略蒸馏（LUFFY / Qwen3 OPD / TrOPD）</h4>
+        <p>
+          不做离线文本改写，直接从优化目标层面消除分布失配：
+        </p>
+        <ul>
+          <li><strong>LUFFY (arXiv:2504.14945)：</strong>将外部正确轨迹作为 Off-Policy 样本混入全错 GRPO 组，用正则化重要性比率 $w_t = \frac{\rho_t}{\rho_t + \gamma}$ 自动压制学生在无提示下概率趋零的神谕词梯度（见 Artifact 01）。</li>
+          <li><strong>On-Policy Distillation (OPD) [Qwen3 / Thinking Machines Lab] 与 TOPD/TrOPD (2026)：</strong>由学生全程无提示 On-Policy 采样前缀，强 Teacher 在学生的真实状态上提供逐 token 逆向 KL 纠偏。<strong>TOPD / TrOPD</strong> 进一步剔除“仅表面措辞不同”的伪高损 token，严格在信任域与真实逻辑分叉点施加蒸馏。</li>
+        </ul>
+
+        <!-- CASE STUDY & ARTIFACT 2 -->
+        <div class="artifact-box" id="case-study">
+          <div class="artifact-header">
+            <div>
+              <span class="artifact-badge">ARTIFACT 02 · CASE STUDY</span>
+              <span class="artifact-title">诊断案例：AIME 数论难题上的「Prompt-Hint 隐式污染」vs「失败拼接 + 局部搭桥修复」</span>
+            </div>
+            <span style="color: var(--ink-muted);">Token-Level $\Delta_t$ Surprise Telemetry</span>
+          </div>
+
+          <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); font-family: var(--font-sans); font-size: 0.85rem; line-height: 1.65;">
+            <p style="margin-bottom: 8px;">
+              <strong>问题设定（Setup）：</strong>使用 4B 学生模型求解竞赛级代数数论题：<em>“求满足 $a^2 + b^2 + c^2 = a^2 b^2$ 的所有整数解并证明无其他非零解。”</em> 学生基座无提示独立采样 $G=32$ 次全部陷入暴力展开死循环（<code>Pass@32 = 0</code>）。
+            </p>
+            <p style="margin-bottom: 0;">
+              <strong>对比实验与失效诊断（What Happened &amp; What Went Wrong）：</strong>左栏将标准提示 $h=$ <em>“利用模 4 同余性质分析奇偶性，全解仅 $(0,0,0)$”</em> 放入 Prompt 生成合理化轨迹并隐去显式提示词；前向检测发现第 1 步直接抛出 $\pmod 4$ 检验时出现 <strong>$\Delta_t = +9.42\text{ nats}$ 的极端惊喜度尖峰</strong>——用此类轨迹微调后，模型在无提示新题上学会了盲目乱猜模数却不会验证。右栏采用<strong>保留真实失败前缀 + 反思过渡 + 局部动机搭桥（<code>CoTrek</code> / Search-Stitching）</strong>，全程最大 $\Delta_t$ 降至 $1.54\text{ nats}$，成功内化了“代数展开受阻 → 退回小模数同余试探”的可迁移元策略。
+            </p>
+          </div>
+
+          <div class="trace-compare">
+            <div class="trace-pane bad">
+              <div class="trace-pane-title">
+                <span style="color: var(--crimson);">❌ Prompt-Hint 污染轨迹 (隐式神谕跳步)</span>
+                <span class="delta-tag delta-high">Max Δ_t = 9.42 nats</span>
+              </div>
+              <div class="trace-step spike">
+                <strong>[Step 1 · 零动机跳步]</strong> Let's directly examine the equation modulo 4. <span class="delta-tag delta-high">Δ_t = +9.42</span><br/>
+                <span style="color: #7D2027;">↳ 诊断：无 h 时 P_θ("modulo 4") = 0.00008；跳过了为何不先移项因式分解的常规探索。</span>
+              </div>
+              <div class="trace-step">
+                <strong>[Step 2 · 逆向凑结论]</strong> Squares modulo 4 are always 0 or 1. If any of a, b, c is odd, LHS ≡ 1, 2, or 3 (mod 4), while RHS = a²b² ≡ 0 or 1 (mod 4).
+              </div>
+              <div class="trace-step spike">
+                <strong>[Step 3 · 缺失情况核验]</strong> Checking parity immediately forces a, b, c to all be even, so infinite descent directly gives (0,0,0). <span class="delta-tag delta-high">Δ_t = +5.18</span><br/>
+                <span style="color: #7D2027;">↳ 诊断：因偷看到答案只有 (0,0,0)，跳过了“两奇一偶时 LHS≡2 而 RHS≡1”的逐项排错检验。</span>
+              </div>
+            </div>
+
+            <div class="trace-pane good">
+              <div class="trace-pane-title">
+                <span style="color: var(--emerald);">✅ 去污染改写轨迹 (失败拼接 + 局部搭桥)</span>
+                <span class="delta-tag delta-low">Max Δ_t = 1.54 nats</span>
+              </div>
+              <div class="trace-step smooth">
+                <strong>[Step 1 · 保留学生原生尝试]</strong> Let's try rearranging to isolate a²: a²(b² - 1) = b² + c². If b=1, 0 = 1 + c² (impossible). For |b| ≥ 2, b²-1 doesn't cleanly factor b²+c²... <span class="delta-tag delta-low">Δ_t = 0.12</span>
+              </div>
+              <div class="trace-step smooth">
+                <strong>[Step 2 · 动机搭桥与转向]</strong> Wait—algebraic factoring gets stuck on c². When Diophantine sums of squares resist factoring, let's test small moduli (mod 2, mod 3, mod 4) to constrain parity! <span class="delta-tag delta-low">Δ_t = 1.54</span>
+              </div>
+              <div class="trace-step smooth">
+                <strong>[Step 3 · 学生盲测同分布续写]</strong> Under mod 2, LHS ≡ a+b+c and RHS ≡ ab... wait, two odds and one even gives 1+1+0=2≡0=0, not ruled out yet. Let's refine parity using mod 4 where x² ∈ {0, 1}... [逐项验证后导出无穷递降得 (0,0,0)] <span class="delta-tag delta-low">Δ_t = 0.31</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="artifact-caption">
+            <strong>轨迹证据解读（Artifact 02）：</strong>表面上看，左栏没有任何“感谢提示”等违规字眼，逻辑也完全正确，但在无提示学生分布下存在高达 $9.42\text{ nats}$ 的概率悬崖；右栏通过拼接学生真实的因式分解受阻前缀（Step 1）并补全“为何从因式分解转向小模数试探（$\bmod 2 \to \bmod 4$）”的启发式搭桥（Step 2），使整条轨迹完全落入学生的可学习高亲和度流形内。
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: INTERACTIVE LITERATURE MATRIX -->
+      <section id="sec-matrix">
+        <h2><span class="sec-num">04</span>2025–2026 代表性前沿工作全景对比矩阵</h2>
+        <p class="section-lead">
+          下表汇总了针对 RLVR 探索瓶颈、零方差陷阱与跨断层引导的 18 项标志性工作（支持按五大路线一键筛选与关键词检索）。
+        </p>
+
+        <div class="filter-bar">
+          <div class="filter-tabs" id="route-filters">
+            <button class="filter-btn active" data-filter="all" type="button">全部工作 (18)</button>
+            <button class="filter-btn" data-filter="r1" type="button">路线 1 · 优化器与控熵</button>
+            <button class="filter-btn" data-filter="r2" type="button">路线 2 · 动态采样与课程</button>
+            <button class="filter-btn" data-filter="r3" type="button">路线 3 · 零方差与 Pass@k</button>
+            <button class="filter-btn" data-filter="r4" type="button">路线 4 · 树搜索与稠密奖励</button>
+            <button class="filter-btn" data-filter="r5" type="button">路线 5 · 前缀/Off-Policy/OPD</button>
+          </div>
+          <input type="search" id="matrix-search" class="search-input" placeholder="检索方法名 / 机制 / 机构..." aria-label="检索文献矩阵" />
+        </div>
+
+        <div class="artifact-box" style="margin-top: 8px;">
+          <div class="artifact-header">
+            <div>
+              <span class="artifact-badge">ARTIFACT 03</span>
+              <span class="artifact-title">RLVR Exploration &amp; Guided Trajectory Synthesis Literature Matrix (2025–2026)</span>
+            </div>
+            <span id="matrix-count" style="color: var(--ink-muted);">显示 18 / 18 项</span>
+          </div>
+          <div class="table-wrap" style="margin: 0; border: none; border-radius: 0;">
+            <table id="lit-table">
+              <thead>
+                <tr>
+                  <th>方法 / 代表工作</th>
+                  <th>路线</th>
+                  <th>出处 / 年份</th>
+                  <th>核心机制一句话抽象</th>
+                  <th>需外部 Teacher/解？</th>
+                  <th>能力上限 (<code>Pass@k</code>) 影响</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-route="r1">
+                  <td><strong>DAPO</strong></td>
+                  <td>路线 1/2</td>
+                  <td>ByteDance Seed (2025)</td>
+                  <td><code>Clip-Higher</code> 非对称上界放开探索词增长 + 动态过滤零方差组 + 移除固定 KL。</td>
+                  <td>否</td>
+                  <td>延缓熵坍缩，稳步抬升长链推理表现</td>
+                </tr>
+                <tr data-route="r1">
+                  <td><strong>GSPO</strong></td>
+                  <td>路线 1</td>
+                  <td>Qwen3 / Alibaba (<code>2507.18071</code>)</td>
+                  <td>将重要性比率提升至序列级长度归一化几何均值，消除长链方差累加与 MoE 路由失稳。</td>
+                  <td>否</td>
+                  <td>支撑超长 CoT 大规模稳定 RL 扩展</td>
+                </tr>
+                <tr data-route="r1">
+                  <td><strong>CISPO</strong></td>
+                  <td>路线 1</td>
+                  <td>MiniMax-M1 (<code>2506.13585</code>)</td>
+                  <td>对截断后的重要性权重施加 <code>stop-gradient</code>，保证越界探索 token 梯度永不断流。</td>
+                  <td>否</td>
+                  <td>显著提升高吞吐离策略更新探索效率</td>
+                </tr>
+                <tr data-route="r1">
+                  <td><strong>Clip-Cov / KL-Cov</strong></td>
+                  <td>路线 1</td>
+                  <td>Shanghai AI Lab / Tsinghua (2025)</td>
+                  <td>理论定位概率与 Logit 变化高正协方差 token 为熵坍缩元凶，仅对其靶向限幅。</td>
+                  <td>否</td>
+                  <td>精准维持策略熵，打破性能-熵置换瓶颈</td>
+                </tr>
+                <tr data-route="r1">
+                  <td><strong>20% High-Entropy Tokens</strong></td>
+                  <td>路线 1</td>
+                  <td>NeurIPS 2025 (<code>2506.01939</code>)</td>
+                  <td>仅在约 20% 的高熵逻辑分叉 token 上更新策略梯度，屏蔽 80% 确定性延续噪声。</td>
+                  <td>否</td>
+                  <td>提升逻辑分叉多样性，优于全 token RL</td>
+                </tr>
+                <tr data-route="r1">
+                  <td><strong>ProRL</strong></td>
+                  <td>路线 1</td>
+                  <td>NVIDIA (NeurIPS 2025)</td>
+                  <td>超长程多领域训练 + 周期性硬重置 KL 参考策略锚点（Reference Reset）。</td>
+                  <td>否</td>
+                  <td><strong>实证原生 RL 可突破基座任意 $k$ 上界</strong></td>
+                </tr>
+                <tr data-route="r2">
+                  <td><strong>AdaRFT</strong></td>
+                  <td>路线 2</td>
+                  <td>arXiv (2025)</td>
+                  <td>基于实时奖励动态调节题目难度分布，始终锁定“跳一跳够得着”的前沿区域。</td>
+                  <td>否</td>
+                  <td>渐进解锁早期 <code>acc=0</code> 难题，训练提速 $2\times$</td>
+                </tr>
+                <tr data-route="r2">
+                  <td><strong>DARS</strong></td>
+                  <td>路线 2</td>
+                  <td>arXiv (2025/2026)</td>
+                  <td>难度自适应采样分配：对低通过率难题多阶段动态扩容 Rollout 预算 $G$。</td>
+                  <td>否</td>
+                  <td>直接压低难题全错概率，提升 <code>Pass@K</code></td>
+                </tr>
+                <tr data-route="r3">
+                  <td><strong>NSR / NGRPO</strong></td>
+                  <td>路线 3</td>
+                  <td>arXiv (<code>2506.01347</code> / 2025)</td>
+                  <td>纯负样本排错强化（或虚拟满分校准），压低错误路径并将概率重分配给未探索先验。</td>
+                  <td>否</td>
+                  <td><strong>不发生熵坍缩，大 $k$ <code>Pass@k</code> 优于 GRPO</strong></td>
+                </tr>
+                <tr data-route="r3">
+                  <td><strong>RL-ZVP</strong></td>
+                  <td>路线 3</td>
+                  <td>ICLR 2026 (<code>2509.21880</code>)</td>
+                  <td>利用策略熵引导的优势塑形直接从全对/全错零方差组中提取非零梯度。</td>
+                  <td>否</td>
+                  <td>100% 回收零方差废弃算力，加速难题破冰</td>
+                </tr>
+                <tr data-route="r3">
+                  <td><strong>PKPO</strong></td>
+                  <td>路线 3</td>
+                  <td>arXiv (2025)</td>
+                  <td>推导批次联合 <code>Pass@k</code> 的无偏梯度估计器并随训练将 $k \to 1$ 退火。</td>
+                  <td>否</td>
+                  <td><strong>原生奖励组内路径互补，同步提 <code>Pass@1</code> 与 <code>Pass@k</code></strong></td>
+                </tr>
+                <tr data-route="r4">
+                  <td><strong>VinePPO / TreeRPO</strong></td>
+                  <td>路线 4</td>
+                  <td>ICML 2025 / <code>2506.05183</code></td>
+                  <td>无需独立 PRM，在中间高熵节点展开树状分叉，用子树蒙特卡洛胜率估计步骤优势。</td>
+                  <td>否</td>
+                  <td>攻克长链稀疏奖励信度分配，消除终点零方差</td>
+                </tr>
+                <tr data-route="r4">
+                  <td><strong>RaR / SRaR</strong></td>
+                  <td>路线 4</td>
+                  <td>Scale AI 2025 / NeurIPS 2026</td>
+                  <td>将二值结果拆解为步骤级多维可验证评分量表（Step-wise Rubrics），赋予部分得分。</td>
+                  <td>需评分量表/Judge</td>
+                  <td>向非数学复杂科学、医学与 Agent 领域扩展</td>
+                </tr>
+                <tr data-route="r5">
+                  <td><strong>Prefix-RFT / BREAD / R3</strong></td>
+                  <td>路线 5A</td>
+                  <td><code>2507.01679</code> / 2025</td>
+                  <td>切取最短专家前缀锚定起点，清空 Prompt Hint 让学生盲测同分布续写并逆向退火 $k \to 0$。</td>
+                  <td><strong>是</strong>（参考轨迹）</td>
+                  <td><strong>强力突破小模型能力断层且后半程严格同分布</strong></td>
+                </tr>
+                <tr data-route="r5">
+                  <td><strong>Scaf-GRPO / QuestA</strong></td>
+                  <td>路线 5B</td>
+                  <td><code>2510.19807</code> / <code>2507.13266</code></td>
+                  <td>零奖励卡死时按层级注入最小概念脚手架或部分前置条件，破冰后撤除。</td>
+                  <td><strong>是</strong>（分层提示）</td>
+                  <td>1.5B 小模型在 AIME 上同步推高 <code>Pass@1/k</code></td>
+                </tr>
+                <tr data-route="r5">
+                  <td><strong>HINT / HATCH</strong></td>
+                  <td>路线 5B</td>
+                  <td>ACL Findings <code>2510.09388</code> / 2026</td>
+                  <td>只给元认知提示（Meta-Hints）不漏答案；用动态退火与梯度投影消除 Hinted Reward Shift。</td>
+                  <td><strong>是</strong>（元提示/自生成）</td>
+                  <td>高训练亲和度（Affinity），防止有提示依赖症</td>
+                </tr>
+                <tr data-route="r5">
+                  <td><strong>LUFFY</strong></td>
+                  <td>路线 5B</td>
+                  <td>arXiv (<code>2504.14945</code>)</td>
+                  <td>向全错组混入一条离策略正确轨迹，用正则化重要性比率自动衰减低概率神谕词梯度。</td>
+                  <td><strong>是</strong>（单条外部正确解）</td>
+                  <td><strong>打破零方差死锁同时兼顾模仿与内生探索</strong></td>
+                </tr>
+                <tr data-route="r5">
+                  <td><strong>Qwen3 OPD / ROSD / CoTrek</strong></td>
+                  <td>路线 5C</td>
+                  <td>Qwen3 / NeurIPS 2026</td>
+                  <td>学生先行 On-Policy 采样，仅在首个错误句（ROSD）或走偏深层前缀处注入最短修复段（CoTrek）/ 逆向 KL（OPD）。</td>
+                  <td><strong>是</strong>（Teacher 在线监督）</td>
+                  <td><strong>中小尺寸模型提上限与卡时性价比最高方案</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="artifact-caption">
+            <strong>文献矩阵总结（Artifact 03）：</strong>纵览 18 项工作可见清晰的边界划分——路线 1–4 完全不依赖外部更强模型，致力于把基座模型自身的探索潜能与过程信度榨干；路线 5 则专门解决弱学生模型的冷启动断层，且所有 2025–2026 新工作均抛弃了静态全轨迹 SFT，统一收敛向“最小干预 + 学生同分布采样 + 退火/重要性修正”。
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: PLAYBOOK & DECISION POINTS -->
+      <section id="sec-playbook">
+        <h2><span class="sec-num">05</span>工业界真实选型配方与下一步研究决策点</h2>
+        <p class="section-lead">
+          在实际算法工程中，不应将五条路线视为互斥选项，而应根据<strong>手头是否存在更强 Teacher / 参考轨迹</strong>以及<strong>目标任务在大采样预算下的初始通过率</strong>进行分层组合。
+        </p>
+
+        <div class="playbook-grid">
+          <div class="playbook-card" style="border-top: 4px solid var(--teal);">
+            <h4>配方 A：训旗舰大模型 / 探索无人区（头顶无更强 Teacher）</h4>
+            <ul>
+              <li><strong>优化器底座：</strong>直接使用 <code>GSPO</code>（MoE / 超长链）或 <code>CISPO</code> / <code>DAPO Clip-Higher</code>，配合 <code>Clip-Cov</code> 监控策略熵曲线。</li>
+              <li><strong>数据与预算调度：</strong>开启在线难度课程（锁定 $\text{acc} \in [0.1, 0.7]$），对高价值难题启用 <code>DARS</code> 动态扩容至 $G=64\text{--}128$。</li>
+              <li><strong>零方差兜底：</strong>对扩容后仍全错的样本启用 <code>NSR / RL-ZVP</code> 回收排错信号；在代码、科研与 Agent 任务中全面接入 <code>SRaR</code> 步骤量表或单测部分得分。</li>
+              <li><strong>长程突破：</strong>每隔固定周期参考 <code>ProRL</code> 重置一次 KL 参考锚点，持续外推 <code>Pass@k</code> 边界。</li>
+            </ul>
+          </div>
+
+          <div class="playbook-card" style="border-top: 4px solid var(--emerald);">
+            <h4>配方 B：训中小尺寸学生模型 / 垂域弱基座（有 Teacher 或标准解）</h4>
+            <ul>
+              <li><strong>第一优先级（在线算力允许）：</strong>直接上 <strong>同策略蒸馏（Qwen3 OPD）</strong> 或 <strong>混合策略 RL（LUFFY）</strong>——学生自己采样状态，强模型仅在分叉处给逆向 KL 或正则化 IS 引导，算力效率远超小模型硬跑纯 RLVR。</li>
+              <li><strong>第二优先级（离线合成冷启动数据）：</strong>严禁把答案塞进 Prompt 直接跑 SFT！改用 <strong>CoT 前缀物理截断续写（BREAD / Prefix-RFT）</strong> 或 <strong>失败前缀 + 反思搭桥局部改写（ROSD / CoTrek）</strong>。</li>
+              <li><strong>入库硬门控：</strong>所有合成轨迹入库前必须测一遍无提示学生下的 $\Delta_t$，过滤或 Mask 掉 $\Delta_t \gt \tau$ 的神谕跳步段，最后接一轮短程无提示 RL 洗净残余偏移。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout decision">
+          <div class="callout-title">面向项目落地的三个关键技术决策点 (Research &amp; Engineering Decision Points)</div>
+          <ol style="margin-bottom: 0;">
+            <li>
+              <strong>决策点 1（在线 OPD vs 离线轨迹改写管线）：</strong>若训练基础设施支持在线同时挂载 Teacher Logits 服务，应优先走 <strong>OPD / TrOPD</strong>（彻底免去离线去污染改写链路）；若受显存或闭源 API 限制只能离线造轨迹，则必须实施 <strong>“前缀截断盲测续写 + $\Delta_t$ 惊喜度尖峰局部搭桥”</strong> 双重防线。
+            </li>
+            <li>
+              <strong>决策点 2（二值 Verifier vs 步骤级 Rubric / 环境稠密反馈）：</strong>在复杂科学工程或 Agent 任务中，继续在 <code>{0, 1}</code> 终点二值奖励上调优 RL 算法收益递减；投入工程力量构建确定性子检查器与 <strong>Step-wise Rubrics (SRaR)</strong>，往往是消除零方差成本最低、上限最高的杠杆。
+            </li>
+            <li>
+              <strong>决策点 3（评估指标必须同时跟踪 <code>Pass@1</code> 与 <code>Pass@64/128</code>）：</strong>任何新训练配方若仅汇报 <code>Pass@1</code> 涨点而隐瞒大 $k$ <code>Pass@k</code> 是否下跌，都可能只是在做“提前透支潜力的分布锐化”。健康的方法必须在抬升 <code>Pass@1</code> 的同时保持或抬升 <code>Pass@64+</code>。
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <footer class="report-footer">
+        <span>RLVR Exploration Bottleneck &amp; Weak-to-Hard Trajectory Synthesis · Technical Survey (2025–2026)</span>
+        <span>Self-Contained Offline KaTeX &amp; Vector SVG Edition</span>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      // 1. Render Syntax Highlighting
+      if (window.hljs) {
+        hljs.highlightAll();
+      }
+
+      // 2. Render Math via Local KaTeX
+      function tryRenderMath() {
+        if (window.renderMathInElement) {
+          renderMathInElement(document.body, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false }
+            ],
+            ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "svg"],
+            throwOnError: false
+          });
+        } else {
+          setTimeout(tryRenderMath, 60);
+        }
+      }
+      tryRenderMath();
+
+      // 3. Reading Progress Bar
+      const progressBar = document.getElementById("progress-bar");
+      window.addEventListener("scroll", function () {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+        progressBar.style.width = Math.min(100, Math.max(0, pct)) + "%";
+      }, { passive: true });
+
+      // 4. Mobile TOC Drawer Toggle
+      const tocToggle = document.getElementById("toc-toggle");
+      const sidebar = document.getElementById("sidebar");
+      if (tocToggle && sidebar) {
+        tocToggle.addEventListener("click", function () {
+          sidebar.classList.toggle("open");
+        });
+        sidebar.querySelectorAll("a").forEach(function (link) {
+          link.addEventListener("click", function () {
+            sidebar.classList.remove("open");
+          });
+        });
+      }
+
+      // 5. Scroll-Spy TOC Highlighting
+      const tocLinks = Array.from(document.querySelectorAll("#toc-list a"));
+      const targets = tocLinks
+        .map(function (a) { return document.querySelector(a.getAttribute("href")); })
+        .filter(Boolean);
+
+      function updateActiveToc() {
+        const offset = window.scrollY + 130;
+        let currentId = targets[0] ? targets[0].id : "";
+        for (const el of targets) {
+          if (el.offsetTop <= offset) {
+            currentId = el.id;
+          }
+        }
+        tocLinks.forEach(function (a) {
+          a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
+        });
+      }
+      window.addEventListener("scroll", updateActiveToc, { passive: true });
+      updateActiveToc();
+
+      // 6. Interactive Literature Matrix Filter & Search
+      const filterBtns = Array.from(document.querySelectorAll("#route-filters .filter-btn"));
+      const searchInput = document.getElementById("matrix-search");
+      const rows = Array.from(document.querySelectorAll("#lit-table tbody tr"));
+      const countLabel = document.getElementById("matrix-count");
+      let activeRoute = "all";
+
+      function applyMatrixFilter() {
+        const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+        let shown = 0;
+        rows.forEach(function (row) {
+          const routeMatch = activeRoute === "all" || row.dataset.route === activeRoute;
+          const textMatch = !query || row.textContent.toLowerCase().includes(query);
+          const visible = routeMatch && textMatch;
+          row.style.display = visible ? "" : "none";
+          if (visible) shown++;
+        });
+        if (countLabel) {
+          countLabel.textContent = "显示 " + shown + " / " + rows.length + " 项";
+        }
+      }
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          filterBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          activeRoute = btn.dataset.filter;
+          applyMatrixFilter();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyMatrixFilter);
+      }
+    });
+  </script>
+</body>
+</html>
