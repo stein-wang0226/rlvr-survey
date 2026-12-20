@@ -1,560 +1,435 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RLVR 后训练全景调研合集 (2025–2026 H2) — 探索破冰、轨迹合成、奖励设计与在线蒸馏归因</title>
-<meta name="description" content="覆盖 RLVR 强化学习后训练全生命周期的双篇技术专著合集：上篇深度剖析零方差梯度死锁、控熵优化与弱模型无污染轨迹合成；下篇聚焦 2026 下半年 DeepSeek-V4.1、Kimi K3.1、MiniMax-M4 等旗舰模型的分轨 RL、多教师在线蒸馏（MOPD）、事后自蒸馏（OPSD）与沙箱防作弊工程。">
-<link rel="stylesheet" href="assets/katex.min.css">
-<style>
-  :root {
-    --bg: #f8fafc;
-    --surface: #ffffff;
-    --surface-soft: #f1f5f9;
-    --ink: #0f172a;
-    --ink-2: #334155;
-    --muted: #64748b;
-    --border: #e2e8f0;
-    --crimson: #9b2c2c;
-    --crimson-soft: #fef2f2;
-    --crimson-border: #fecaca;
-    --teal: #0f766e;
-    --teal-soft: #f0fdfa;
-    --teal-border: #99f6e4;
-    --indigo: #4338ca;
-    --indigo-soft: #eef2ff;
-    --radius: 14px;
-    --shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.09);
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-    line-height: 1.68;
-    font-size: 15px;
-    -webkit-font-smoothing: antialiased;
-  }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 900;
-    height: 54px;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 28px;
-  }
-  .topbar-brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--ink);
-  }
-  .topbar-tag {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: #0f172a;
-    color: #5eead4;
-  }
-  .topbar-nav {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .nav-btn {
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 5px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--ink-2);
-    text-decoration: none;
-    transition: all .15s;
-  }
-  .nav-btn:hover { border-color: var(--ink); color: var(--ink); }
-  .nav-btn.active { background: var(--surface-soft); border-color: #94a3b8; color: var(--ink); }
-  .nav-btn.vol1 { color: var(--crimson); border-color: var(--crimson-border); background: var(--crimson-soft); }
-  .nav-btn.vol1:hover { background: var(--crimson); color: #fff; border-color: var(--crimson); }
-  .nav-btn.vol2 { color: var(--teal); border-color: var(--teal-border); background: var(--teal-soft); }
-  .nav-btn.vol2:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RLVR 后训练全景调研合集</title>
+  <meta name="description" content="覆盖 RLVR 强化学习后训练全生命周期的双篇学术专著：上篇剖析零方差梯度死锁、控熵优化与弱模型无污染轨迹合成；下篇剖析 0/1 与悬崖部分分、四大奖励范式及 2026 下半年旗舰分轨在线蒸馏归因。" />
+  <link rel="stylesheet" href="assets/katex.min.css" />
+  <style>
+    :root {
+      --paper: #FAF8F3;
+      --paper-elevated: #FFFFFF;
+      --paper-tinted: #F2EDE3;
+      --ink: #1E1D1B;
+      --ink-2: #4A463F;
+      --muted: #6E685F;
+      --rule: #DCD4C7;
+      --rule-strong: #BFB5A4;
+      --crimson: #932E2C;
+      --crimson-soft: #FBF0EE;
+      --crimson-rule: #E4B4B0;
+      --teal: #0E5A6D;
+      --teal-soft: #ECF6F8;
+      --teal-rule: #A9D2DC;
+      --serif: "Charter", "Source Serif 4", "Georgia", "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0;
+      font: 17px/1.82 var(--serif);
+      background: var(--paper);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, p, figure, ul { margin: 0; }
+    :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
 
-  .container {
-    max-width: 1220px;
-    margin: 0 auto;
-    padding: 32px 24px 80px;
-  }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      min-height: 52px;
+      background: rgba(250, 248, 243, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4%;
+      font: 13.5px/1.4 var(--sans);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+    .suite-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 3px;
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .nav-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-btn {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--rule);
+      background: var(--paper-elevated);
+      color: var(--ink-2);
+      text-decoration: none;
+      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .nav-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .nav-btn.cur { background: var(--paper-tinted); border-color: var(--rule-strong); color: var(--ink); }
+    .nav-btn.v1 { color: var(--crimson); border-color: var(--crimson-rule); background: var(--crimson-soft); }
+    .nav-btn.v1:hover { background: var(--crimson); color: #fff; border-color: var(--crimson); }
+    .nav-btn.v2 { color: var(--teal); border-color: var(--teal-rule); background: var(--teal-soft); }
+    .nav-btn.v2:hover { background: var(--teal); color: #fff; border-color: var(--teal); }
 
-  .hero {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #134e4a 100%);
-    color: #f8fafc;
-    border-radius: 18px;
-    padding: 40px 44px;
-    margin-bottom: 28px;
-    box-shadow: var(--shadow-lg);
-  }
-  .hero-eyebrow {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: #5eead4;
-    margin-bottom: 10px;
-  }
-  .hero h1 {
-    font-size: 30px;
-    line-height: 1.3;
-    margin: 0 0 12px;
-    letter-spacing: -0.01em;
-  }
-  .hero p {
-    margin: 0 0 24px;
-    font-size: 15.5px;
-    color: #cbd5e1;
-    max-width: 920px;
-  }
-  .hero-stats {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-  }
-  .stat-box {
-    background: rgba(15, 23, 42, 0.48);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 10px;
-    padding: 12px 15px;
-  }
-  .stat-box .s-num {
-    font-size: 17px;
-    font-weight: 700;
-    color: #f0fdfa;
-  }
-  .stat-box .s-lbl {
-    font-size: 12px;
-    color: #94a3b8;
-    margin-top: 2px;
-  }
+    main.portal {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 4% 88px;
+    }
 
-  .vol-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px;
-    margin-bottom: 28px;
-  }
-  .vol-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 28px 30px;
-    box-shadow: var(--shadow);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
-  }
-  .vol-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-  }
-  .vol-card.v1 { border-top: 4px solid var(--crimson); }
-  .vol-card.v2 { border-top: 4px solid var(--teal); }
+    header.hero {
+      padding-bottom: 26px;
+      margin-bottom: 32px;
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .kicker {
+      font: 700 12.5px/1.4 var(--sans);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--crimson);
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: clamp(28px, 3.3vw, 42px);
+      line-height: 1.26;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+    .lead {
+      font-size: 18px;
+      line-height: 1.7;
+      color: var(--ink-2);
+      max-width: 860px;
+      margin-bottom: 14px;
+    }
+    .meta {
+      font: 13px/1.5 var(--sans);
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
 
-  .vol-badge {
-    display: inline-block;
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 3px 10px;
-    border-radius: 999px;
-    margin-bottom: 12px;
-  }
-  .v1 .vol-badge { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
-  .v2 .vol-badge { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+    section { margin-bottom: 44px; }
+    h2 {
+      font-size: 22px;
+      line-height: 1.38;
+      margin-bottom: 12px;
+      color: var(--ink);
+    }
 
-  .vol-card h2 {
-    font-size: 21px;
-    line-height: 1.35;
-    margin: 0 0 10px;
-    color: var(--ink);
-  }
-  .vol-card .vol-desc {
-    color: var(--ink-2);
-    font-size: 14.3px;
-    margin: 0 0 16px;
-  }
-  .chapter-links {
-    background: var(--surface-soft);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-bottom: 18px;
-  }
-  .chapter-links .c-head {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 8px;
-  }
-  .chapter-links ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 6px;
-  }
-  .chapter-links a {
-    font-size: 13.5px;
-    color: var(--ink-2);
-    text-decoration: none;
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 6px;
-    border-radius: 5px;
-    transition: background .12s, color .12s;
-  }
-  .chapter-links a:hover {
-    background: #fff;
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .tag-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 20px;
-  }
-  .chip {
-    font-size: 11.5px;
-    padding: 2px 8px;
-    border-radius: 5px;
-    background: var(--surface-soft);
-    border: 1px solid var(--border);
-    color: var(--ink-2);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  }
-  .cta-btn {
-    display: block;
-    text-align: center;
-    padding: 11px 18px;
-    border-radius: 9px;
-    font-weight: 700;
-    font-size: 14.5px;
-    text-decoration: none;
-    transition: opacity .15s;
-  }
-  .cta-btn:hover { opacity: 0.92; }
-  .v1 .cta-btn { background: var(--crimson); color: #fff; }
-  .v2 .cta-btn { background: var(--teal); color: #fff; }
+    figure.map-card {
+      background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong);
+      border-radius: 8px;
+      padding: 18px 18px 14px;
+      margin-top: 12px;
+    }
+    .svg-scroll { overflow-x: auto; }
+    .svg-scroll svg { display: block; width: 100%; height: auto; min-width: 720px; }
+    figcaption {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--rule);
+      font: 13px/1.6 var(--sans);
+      color: var(--ink-2);
+    }
 
-  .section-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 26px 30px;
-    margin-bottom: 26px;
-    box-shadow: var(--shadow);
-  }
-  .section-card h3 {
-    margin: 0 0 8px;
-    font-size: 19px;
-    color: var(--ink);
-  }
-  .section-card p.lead {
-    margin: 0 0 18px;
-    color: var(--muted);
-    font-size: 14px;
-  }
-  .svg-box {
-    background: #fcfdfd;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 16px;
-    overflow-x: auto;
-  }
-  .svg-box svg {
-    display: block;
-    margin: 0 auto;
-    max-width: 100%;
-    height: auto;
-  }
+    .vol-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .vol-card {
+      background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong);
+      border-radius: 8px;
+      padding: 26px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .vol-card.v1 { border-top: 4px solid var(--crimson); }
+    .vol-card.v2 { border-top: 4px solid var(--teal); }
 
-  .table-wrap {
-    overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.6px;
-  }
-  th, td {
-    padding: 10px 14px;
-    text-align: left;
-    border-bottom: 1px solid var(--border);
-    vertical-align: top;
-  }
-  th { background: var(--surface-soft); font-weight: 700; white-space: nowrap; }
-  tr:last-child td { border-bottom: none; }
-  td a { color: var(--teal); font-weight: 600; text-decoration: none; }
-  td a.v1-link { color: var(--crimson); }
-  td a:hover { text-decoration: underline; }
+    .vol-kicker {
+      display: inline-block;
+      font: 700 11.5px/1.4 var(--sans);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 3px;
+      margin-bottom: 12px;
+    }
+    .v1 .vol-kicker { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-rule); }
+    .v2 .vol-kicker { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-rule); }
 
-  footer {
-    text-align: center;
-    color: var(--muted);
-    font-size: 12.5px;
-    margin-top: 24px;
-  }
+    .vol-card h3 { font-size: 21px; line-height: 1.35; margin-bottom: 10px; }
+    .vol-card p { font-size: 15.5px; line-height: 1.72; color: var(--ink-2); margin-bottom: 16px; }
 
-  @media (max-width: 920px) {
-    .vol-grid, .hero-stats { grid-template-columns: 1fr; }
-    .hero { padding: 28px 24px; }
-    .topbar { height: auto; padding: 10px 16px; gap: 8px; flex-direction: column; align-items: flex-start; }
-  }
-</style>
+    .chap-list {
+      list-style: none;
+      padding: 12px 14px;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      margin-bottom: 18px;
+      font: 13.5px/1.55 var(--sans);
+    }
+    .chap-list li + li { margin-top: 6px; }
+    .chap-list a {
+      display: flex;
+      justify-content: space-between;
+      color: var(--ink-2);
+      text-decoration: none;
+      padding: 3px 4px;
+      border-radius: 4px;
+    }
+    .chap-list a:hover { background: var(--paper-elevated); color: var(--ink); font-weight: 600; }
+
+    .enter-btn {
+      display: block;
+      text-align: center;
+      padding: 10px 16px;
+      border-radius: 5px;
+      font: 700 14px/1.4 var(--sans);
+      text-decoration: none;
+      color: #fff;
+    }
+    .v1 .enter-btn { background: var(--crimson); }
+    .v2 .enter-btn { background: var(--teal); }
+    .enter-btn:hover { opacity: 0.92; }
+
+    .table-scroll {
+      overflow-x: auto;
+      background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong);
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font: 13.5px/1.56 var(--sans); }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { background: var(--paper-tinted); font-weight: 700; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    td a { font-weight: 600; text-decoration: none; color: var(--teal); }
+    td a.l-v1 { color: var(--crimson); }
+    td a:hover { text-decoration: underline; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule-strong);
+      font: 13px/1.6 var(--sans);
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .vol-grid { grid-template-columns: 1fr; }
+      .brand span:last-child { display: none; }
+    }
+  </style>
 </head>
 <body>
-
-<header class="topbar">
-  <div class="topbar-brand">
-    <span class="topbar-tag">RLVR Monograph Suite</span>
-    <span>RLVR 后训练全景调研合集 (2025–2026 H2)</span>
-  </div>
-  <nav class="topbar-nav">
-    <a class="nav-btn active" href="index.html">合集总览</a>
-    <a class="nav-btn vol1" href="exploration.html">上篇：探索瓶颈与轨迹合成</a>
-    <a class="nav-btn vol2" href="reward-design.html">下篇：2026 H2 奖励与在线蒸馏归因</a>
-    <a class="nav-btn" href="https://github.com/stein-wang0226/rlvr-survey" target="_blank" rel="noopener">GitHub</a>
-  </nav>
-</header>
-
-<div class="container">
-  <section class="hero">
-    <div class="hero-eyebrow">Post-Training &amp; Agentic RLVR Full-Lifecycle Survey · Updated 2026.12</div>
-    <h1>大模型可验证强化学习（RLVR）全景技术调研：从探索破冰到 2026 H2 在线蒸馏归因</h1>
-    <p>本合集完整覆盖现代推理与多轮 Agent 强化学习的两大核心支柱：<strong>上篇</strong>聚焦“模型如何突破能力断层采出有效轨迹”（零方差陷阱、控熵优化与弱模型无污染 Hint 轨迹修复）；<strong>下篇</strong>聚焦“如何设计抗刷奖励并在超长多轮轨迹中精准分配信用”（DeepSeek-V4.1、Kimi K3.1、MiniMax-M4 等 2026 下半年旗舰的分轨 RL、MOPD/OPSD 在线自蒸馏与沙箱防作弊）。</p>
-    <div class="hero-stats">
-      <div class="stat-box">
-        <div class="s-num">2 部完整专著</div>
-        <div class="s-lbl">完整保留原文推导、代码与矢量架构图</div>
-      </div>
-      <div class="stat-box">
-        <div class="s-num">30+ 核心算法与旗舰</div>
-        <div class="s-lbl">横跨 2025 Q1 至 2026.12 最新技术报告</div>
-      </div>
-      <div class="stat-box">
-        <div class="s-num">100% 本地化资源</div>
-        <div class="s-lbl">内置 KaTeX 公式字体与高亮，零外部 CDN</div>
-      </div>
-      <div class="stat-box">
-        <div class="s-num">全链路工程闭环</div>
-        <div class="s-lbl">从冷启动轨迹合成到万亿 MoE 沙箱加固</div>
-      </div>
+  <header class="topbar">
+    <div class="brand">
+      <span class="suite-badge">Monograph Suite</span>
+      <span>RLVR 后训练全景调研合集（2025–2026.12）</span>
     </div>
-  </section>
+    <nav class="nav-row" aria-label="分册切换">
+      <a class="nav-btn cur" href="index.html">合集总览</a>
+      <a class="nav-btn v1" href="exploration.html">上篇：探索与轨迹合成</a>
+      <a class="nav-btn v2" href="reward-design.html">下篇：奖励与 2026 H2 归因</a>
+      <a class="nav-btn" href="https://github.com/stein-wang0226/rlvr-survey">GitHub</a>
+    </nav>
+  </header>
 
-  <section class="section-card">
-    <h3>RLVR 后训练全生命周期协同脉络（上下篇逻辑衔接图）</h3>
-    <p class="lead">点击图中的模块可直接跳转至对应分册的具体章节：</p>
-    <div class="svg-box">
-      <svg viewBox="0 0 980 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RLVR 上下篇全链路关系图">
-        <defs>
-          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
-          </marker>
-        </defs>
-
-        <!-- Part I Group -->
-        <rect x="16" y="16" width="452" height="198" rx="12" fill="#fef2f2" stroke="#f87171" stroke-width="1.5" stroke-dasharray="5,4"/>
-        <text x="34" y="42" font-size="13" font-weight="700" fill="#9b2c2c">上篇 (Part I)：探索破冰与跨能力断层轨迹合成</text>
-
-        <a href="exploration.html#sec-mechanism">
-          <rect x="34" y="60" width="196" height="62" rx="8" fill="#ffffff" stroke="#9b2c2c" stroke-width="1.4"/>
-          <text x="132" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">1. 零方差死锁与熵坍缩诊断</text>
-          <text x="132" y="105" text-anchor="middle" font-size="11" fill="#475569">Pass@1 升 vs Pass@k 倒挂机制</text>
-        </a>
-
-        <a href="exploration.html#sec-routes">
-          <rect x="252" y="60" width="198" height="62" rx="8" fill="#ffffff" stroke="#9b2c2c" stroke-width="1.4"/>
-          <text x="351" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. 原生控熵与负样本/前沿课程</text>
-          <text x="351" y="105" text-anchor="middle" font-size="11" fill="#475569">DAPO · AdaRFT · NSR · RL-ZVP</text>
-        </a>
-
-        <a href="exploration.html#sec-weak-hint">
-          <rect x="34" y="136" width="416" height="62" rx="8" fill="#ffffff" stroke="#9b2c2c" stroke-width="1.4"/>
-          <text x="242" y="161" text-anchor="middle" font-size="12.5" font-weight="700" fill="#9b2c2c">3. 弱模型解难题：Hint 因果去污染与局部轨迹修复</text>
-          <text x="242" y="181" text-anchor="middle" font-size="11" fill="#475569">物理 KV 隔离 · Trajectory Repair · LUFFY / ROSD / CoTrek</text>
-        </a>
-
-        <!-- Part II Group -->
-        <rect x="512" y="16" width="452" height="198" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.5" stroke-dasharray="5,4"/>
-        <text x="530" y="42" font-size="13" font-weight="700" fill="#0f766e">下篇 (Part II)：2026 H2 奖励设计、沙箱安全与在线蒸馏归因</text>
-
-        <a href="reward-design.html#sec-3">
-          <rect x="530" y="60" width="202" height="62" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
-          <text x="631" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">4. 奖励构建与反评测感知沙箱</text>
-          <text x="631" y="105" text-anchor="middle" font-size="11" fill="#475569">悬崖分 · RaR · 同体 GRM · Mill 审计</text>
-        </a>
-
-        <a href="reward-design.html#mech-3">
-          <rect x="750" y="60" width="196" height="62" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
-          <text x="848" y="85" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">5. 事后特权自蒸馏过程归因</text>
-          <text x="848" y="105" text-anchor="middle" font-size="11" fill="#475569">Seed-2.0 Hindsight · VALVE · ADRS</text>
-        </a>
-
-        <a href="reward-design.html#sec-2">
-          <rect x="530" y="136" width="416" height="62" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
-          <text x="738" y="161" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">6. 2026 H2 旗舰两阶段架构：分轨专精 RL → 多教师在线蒸馏</text>
-          <text x="738" y="181" text-anchor="middle" font-size="11" fill="#475569">DeepSeek-V4.1 (OPD) · Kimi K3.1 (1M Agent) · MiniMax-M4 (28轨 MOPD)</text>
-        </a>
-
-        <!-- Connecting Arrows -->
-        <line x1="230" y1="91" x2="249" y2="91" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
-        <line x1="450" y1="167" x2="527" y2="96" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
-        <line x1="732" y1="91" x2="747" y2="91" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
-        <line x1="738" y1="122" x2="738" y2="133" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
-      </svg>
-    </div>
-  </section>
-
-  <div class="vol-grid">
-    <!-- Volume I Card -->
-    <article class="vol-card v1">
-      <div>
-        <span class="vol-badge">Part I · 上篇（探索与合成篇）</span>
-        <h2>RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研</h2>
-        <p class="vol-desc">深入剖析 GRPO 等无 Critic 算法在难题全错时的“零方差梯度死锁”与“早期熵坍缩（Pass@k 倒挂）”，系统梳理五大工业级破冰路线，并专题拆解弱模型引入外部 Hint 时的两层因果泄漏污染与结构化去污染方案。</p>
-
-        <div class="chapter-links">
-          <div class="c-head">章节直达导航</div>
-          <ul>
-            <li><a href="exploration.html#sec-mechanism"><span>01. 问题定义：零方差死锁与分布锐化悖论</span><span>→</span></a></li>
-            <li><a href="exploration.html#sec-routes"><span>02. 客观全局：工业界五大主流破冰技术路线</span><span>→</span></a></li>
-            <li><a href="exploration.html#sec-weak-hint"><span>03. 专题深潜：弱模型 Hint 因果污染消除与局部修复</span><span>→</span></a></li>
-            <li><a href="exploration.html#sec-matrix"><span>04. 2025–2026 十八项代表性工作横向对比矩阵</span><span>→</span></a></li>
-            <li><a href="exploration.html#sec-playbook"><span>05. 工业界选型配方与研究决策点</span><span>→</span></a></li>
-          </ul>
-        </div>
-
-        <div class="tag-row">
-          <span class="chip">Zero-Variance Trap</span>
-          <span class="chip">Pass@k Optimization</span>
-          <span class="chip">AdaRFT / DARS</span>
-          <span class="chip">RL-ZVP / NSR</span>
-          <span class="chip">VinePPO / TreeRPO</span>
-          <span class="chip">LUFFY / CoTrek / ROSD</span>
-        </div>
+  <main class="portal">
+    <header class="hero">
+      <div class="kicker">方法专著双卷本 · 探索破冰与奖励归因</div>
+      <h1>RLVR 后训练全景调研合集</h1>
+      <p class="lead">
+        可验证强化学习（RLVR）的成败取决于前后咬合的两个环节：<strong>上篇</strong>回答“面对全错死锁如何采出高亲和度有效轨迹”，<strong>下篇</strong>回答“如何构造防刷奖励并在超长多轮交互中分配词元级信度”。两卷共享本地化公式与离线矢量图，总计覆盖 2025 Q1 至 2026 年 12 月共 40 项核心论文与旗舰架构。
+      </p>
+      <div class="meta">
+        <span>收录规模：上下两卷完整专著（零删减合并）</span>
+        <span>覆盖基准：AIME / SWE-bench / Harbor &amp; Terminal-Bench / HealthBench</span>
+        <span>阅读方式：点击下图节点或分卷目录直达对应章节</span>
       </div>
-      <a class="cta-btn" href="exploration.html">进入阅读上篇：探索瓶颈与轨迹合成 →</a>
-    </article>
+    </header>
 
-    <!-- Volume II Card -->
-    <article class="vol-card v2">
-      <div>
-        <span class="vol-badge">Part II · 下篇（奖励与 2026 H2 旗舰篇）</span>
-        <h2>2026 下半年最新 RLVR 奖励设计与后训练范式深度调研报告</h2>
-        <p class="vol-desc">系统拆解 2026 下半年头部旗舰（DeepSeek-V4/V4.1、Kimi K3/K3.1 Pro、MiniMax-M4、Seed-2.0、GLM-5、Qwen GSPO）如何放弃大杂烩单轨混合 RL，转向“分轨专精 RL + 多教师在线蒸馏（MOPD）”、Actor-Judge 同体 GRM、事后特权自蒸馏与反“评测感知”沙箱加固。</p>
+    <section aria-labelledby="sec-map">
+      <h2 id="sec-map">上下篇全链路依赖总图</h2>
+      <figure class="map-card">
+        <div class="svg-scroll">
+          <svg viewBox="0 0 960 228" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RLVR 上下篇逻辑衔接总图">
+            <defs>
+              <marker id="p-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4A463F"/>
+              </marker>
+            </defs>
 
-        <div class="chapter-links">
-          <div class="c-head">章节直达导航</div>
-          <ul>
-            <li><a href="reward-design.html#sec-1"><span>01. 代际分水岭：为什么 2025 标准 RLVR 在 2026 H2 被重构</span><span>→</span></a></li>
-            <li><a href="reward-design.html#sec-2"><span>02. 六大旗舰方案全景：DeepSeek-V4.1 / Kimi K3.1 / MiniMax-M4</span><span>→</span></a></li>
-            <li><a href="reward-design.html#sec-3"><span>03. 五大核心新机制：MOPD、同体 GRM、事后自蒸馏与预算奖励</span><span>→</span></a></li>
-            <li><a href="reward-design.html#mech-5"><span>03.5 Terminal-Bench / Harbor 反“评测感知”沙箱加固契约</span><span>→</span></a></li>
-            <li><a href="reward-design.html#sec-4"><span>04–05. 0/1 vs 悬崖小分 vs 在线蒸馏对比及降维落地指南</span><span>→</span></a></li>
-          </ul>
+            <!-- Volume 1 Zone -->
+            <rect x="12" y="14" width="448" height="200" rx="10" fill="#FBF0EE" stroke="#E4B4B0" stroke-width="1.4" stroke-dasharray="5,4"/>
+            <text x="28" y="38" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#932E2C">上篇（exploration.html）：探索破冰与无污染轨迹合成</text>
+
+            <a href="exploration.html#sec-mechanism">
+              <rect x="28" y="54" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
+              <text x="127" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">1. 零方差死锁与熵坍缩</text>
+              <text x="127" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">Pass@1 升 vs Pass@k 倒挂</text>
+            </a>
+
+            <a href="exploration.html#sec-routes">
+              <rect x="244" y="54" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
+              <text x="344" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">2. 原生控熵与前沿课程</text>
+              <text x="344" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">DAPO · AdaRFT · RL-ZVP</text>
+            </a>
+
+            <a href="exploration.html#sec-weak-hint">
+              <rect x="28" y="134" width="416" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
+              <text x="236" y="159" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#932E2C">3. 弱模型跨断层：Hint 物理隔离与局部轨迹修复</text>
+              <text x="236" y="179" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">KV 净空前缀接力 · Trajectory Repair · LUFFY / CoTrek</text>
+            </a>
+
+            <!-- Volume 2 Zone -->
+            <rect x="498" y="14" width="450" height="200" rx="10" fill="#ECF6F8" stroke="#A9D2DC" stroke-width="1.4" stroke-dasharray="5,4"/>
+            <text x="514" y="38" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#0E5A6D">下篇（reward-design.html）：奖励工程与 2026 H2 蒸馏归因</text>
+
+            <a href="reward-design.html#sec-cliff">
+              <rect x="514" y="54" width="204" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
+              <text x="616" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">4. 悬崖部分分与原子清单</text>
+              <text x="616" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">防刷断崖 · 去 std · RaR/SRaR</text>
+            </a>
+
+            <a href="reward-design.html#sec-impl">
+              <rect x="734" y="54" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
+              <text x="833" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">5. 事后自蒸馏与沙箱防越狱</text>
+              <text x="833" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">VALVE 同号门控 · Harbor 隔离</text>
+            </a>
+
+            <a href="reward-design.html#sec-flagships">
+              <rect x="514" y="134" width="418" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
+              <text x="723" y="159" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0E5A6D">6. 2026 H2 旗舰架构：分轨专精 RL → 多教师在线蒸馏</text>
+              <text x="723" y="179" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">DeepSeek-V4.1 · Kimi K3.1 · MiniMax-M4 (28 轨 MOPD)</text>
+            </a>
+
+            <!-- Links -->
+            <line x1="226" y1="86" x2="241" y2="86" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
+            <line x1="444" y1="166" x2="511" y2="90" stroke="#4A463F" stroke-width="1.6" marker-end="url(#p-arr)"/>
+            <line x1="718" y1="86" x2="731" y2="86" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
+            <line x1="723" y1="118" x2="723" y2="131" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
+          </svg>
         </div>
+        <figcaption>
+          <strong>图 1　RLVR 训练全流程与双卷分工。</strong>左半区解决样本可达性（让正确轨迹进得了采样组），右半区解决奖励保真度与细粒度归因（让梯度打在关键分叉与失误词元上）。图中所有节点均可点击跳转。
+        </figcaption>
+      </figure>
+    </section>
 
-        <div class="tag-row">
-          <span class="chip">DeepSeek-V4 / V4.1</span>
-          <span class="chip">Kimi K3 / K3.1 Pro</span>
-          <span class="chip">MiniMax-M4 (28-Track MOPD)</span>
-          <span class="chip">Seed-2.0 Hindsight</span>
-          <span class="chip">GLM-5 Critic Revival</span>
-          <span class="chip">VALVE / ADRS / Mill</span>
-        </div>
+    <section aria-labelledby="sec-vols">
+      <h2 id="sec-vols">分卷导读与章节入口</h2>
+      <div class="vol-grid">
+        <article class="vol-card v1">
+          <div>
+            <span class="vol-kicker">Part I · 上篇（探索与合成）</span>
+            <h3>RLVR 探索瓶颈、零方差与轨迹合成</h3>
+            <p>围绕“难题采样全错导致梯度归零”与“早期熵坍缩造成 Pass@k 倒挂”两大物理瓶颈，横向对比五大原生与引导路线，重点拆解弱模型借用提示时的注意力泄漏污染与外科手术式轨迹修复。</p>
+            <ul class="chap-list">
+              <li><a href="exploration.html#sec-mechanism"><span>01　问题定义与双瓶颈数学机制</span><span>→</span></a></li>
+              <li><a href="exploration.html#sec-routes"><span>02　工业界五大主流破冰技术路线</span><span>→</span></a></li>
+              <li><a href="exploration.html#sec-weak-hint"><span>03　弱模型 Hint 去污染与局部轨迹修复</span><span>→</span></a></li>
+              <li><a href="exploration.html#sec-matrix"><span>04　18 项探索与引导代表文献矩阵</span><span>→</span></a></li>
+              <li><a href="exploration.html#sec-playbook"><span>05　算力选型配方与研究决策点</span><span>→</span></a></li>
+            </ul>
+          </div>
+          <a class="enter-btn" href="exploration.html">阅读上篇：探索瓶颈与轨迹合成 →</a>
+        </article>
+
+        <article class="vol-card v2">
+          <div>
+            <span class="vol-kicker">Part II · 下篇（奖励与 2026 H2 归因）</span>
+            <h3>RLVR 奖励设计与在线蒸馏归因</h3>
+            <p>通过交互算例讲透为什么线性部分分会诱发刷分与 GRPO 方差百倍放大，归纳工业界四大差异化奖励范式，并深入拆解 2026 下半年六大旗舰的分轨 RL、在线分布蒸馏（MOPD/OPSD）与沙箱防越狱工程。</p>
+            <ul class="chap-list">
+              <li><a href="reward-design.html#sec-cliff"><span>01　二值、全通悬崖分与分布蒸馏（含交互算例）</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-paradigms"><span>02　工业界四大主流奖励范式与临床量表实例</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-flagships"><span>03　2026 下半年六大旗舰分轨蒸馏架构</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-impl"><span>04　回报门控自蒸馏与 Harbor 防越狱代码</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-matrix"><span>05–06　22 项方案对比矩阵与降维落地边界</span><span>→</span></a></li>
+            </ul>
+          </div>
+          <a class="enter-btn" href="reward-design.html">阅读下篇：奖励设计与 2026 H2 归因 →</a>
+        </article>
       </div>
-      <a class="cta-btn" href="reward-design.html">进入阅读下篇：2026 H2 奖励设计与归因 →</a>
-    </article>
-  </div>
+    </section>
 
-  <section class="section-card">
-    <h3>跨篇核心议题、算法与旗舰模型快速检索索引</h3>
-    <p class="lead">两篇报告在概念上互补衔接，可通过下表按问题域直接定位对应深度章节：</p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>核心技术问题</th>
-            <th>关键代表工作 / 旗舰模型</th>
-            <th>所在分册与直达章节</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>难题采样全 0（零方差死锁）与 `Pass@k` 边界退化</strong></td>
-            <td>Dynamic Sampling, AdaRFT, DARS, NSR, NGRPO, RL-ZVP (ICLR 2026), PKPO</td>
-            <td><a class="v1-link" href="exploration.html#route-2">上篇 §02 路线 2 &amp; 路线 3</a></td>
-          </tr>
-          <tr>
-            <td><strong>弱模型借外部 Hint 破冰时的 KV 因果污染与轨迹修复</strong></td>
-            <td>R3, BREAD, Scaf-GRPO, HINT/HATCH, LUFFY, CoTrek (NeurIPS 2026), Trajectory Repair</td>
-            <td><a class="v1-link" href="exploration.html#sec-weak-hint">上篇 §03 弱模型去污染专题</a></td>
-          </tr>
-          <tr>
-            <td><strong>优化器非对称控熵、20% 高熵分叉词与 MoE 序列级比率</strong></td>
-            <td>DAPO (Clip-Higher), High-Entropy Minority Tokens, Qwen GSPO, MiniMax CISPO, ProRL</td>
-            <td><a class="v1-link" href="exploration.html#route-1">上篇 §02 路线 1</a> · <a href="reward-design.html#mech-5">下篇 §3.5</a></td>
-          </tr>
-          <tr>
-            <td><strong>`0/1` 二值 vs 悬崖部分分 vs 原子二值清单 / 同体 GRM</strong></td>
-            <td>Rubrics-as-Rewards (RaR), RLPR, DeepSeek-V4 Unified Actor-GRM, Cliff Bonus</td>
-            <td><a href="reward-design.html#mech-2">下篇 §3.2 &amp; §04 对比矩阵</a></td>
-          </tr>
-          <tr>
-            <td><strong>多领域沙箱隔离训练与多教师在线蒸馏合流 (Scale-Out → Scale-In)</strong></td>
-            <td>DeepSeek-V4 / V4.1 (TileLang Full-Vocab OPD), MiniMax-M4 (Forge V2 28-Track MOPD)</td>
-            <td><a href="reward-design.html#sec-2">下篇 §02 &amp; §3.1 MOPD 公式</a></td>
-          </tr>
-          <tr>
-            <td><strong>免独立 PRM 的多轮长程过程归因与异步切片 Critic 回归</strong></td>
-            <td>Seed-2.0 Hindsight Skills, VALVE, ADRS, AgentOPSD, GiGPO, GLM-5/5.2 (`slime` + Critic)</td>
-            <td><a href="reward-design.html#mech-3">下篇 §3.3 事后自蒸馏实证</a></td>
-          </tr>
-          <tr>
-            <td><strong>原生多档思考预算（`low/high/max`）与 Terminal/Harbor 反评测感知防作弊</strong></td>
-            <td>Kimi K3 / K3.1 Pro (1M Persistent Sandbox), DeepSeek-V4.1 动态剪枝, MiniMax <em>Mill</em> 闭环</td>
-            <td><a href="reward-design.html#mech-4">下篇 §3.4 &amp; §3.5 沙箱加固契约</a></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
+    <section aria-labelledby="sec-index">
+      <h2 id="sec-index">核心问题跨卷快速检索</h2>
+      <div class="table-scroll">
+        <table aria-label="核心技术问题与上下篇章节映射表">
+          <thead>
+            <tr>
+              <th scope="col">待解决的工程或研究问题</th>
+              <th scope="col">代表算法与旗舰模型</th>
+              <th scope="col">对应分卷入口</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>难题采样全零（$\sigma_r=0$）与大 $k$ 下推理多样性退化</td>
+              <td>Dynamic Sampling, AdaRFT, DARS, NSR, RL-ZVP, PKPO</td>
+              <td><a class="l-v1" href="exploration.html#route-2">上篇 §02 路线 2–3</a></td>
+            </tr>
+            <tr>
+              <td>弱模型引入外部提示引发“神谕跳步”与测试期崩溃</td>
+              <td>R3, BREAD, Scaf-GRPO, LUFFY, ROSD, CoTrek (NeurIPS 2026)</td>
+              <td><a class="l-v1" href="exploration.html#sec-weak-hint">上篇 §03 去污染专题</a></td>
+            </tr>
+            <tr>
+              <td>单测比例分诱发空壳刷分，以及 GRPO 小方差噪声放大</td>
+              <td>Cliff Bonus ($\alpha \le 0.3$), VeRPO, Dr. GRPO, SWE-RL</td>
+              <td><a href="reward-design.html#sec-cliff">下篇 §01 交互配对算例</a></td>
+            </tr>
+            <tr>
+              <td>医疗、金融与科学开放问答缺乏编译器时的抗刷打分</td>
+              <td>Rubrics as Rewards (RaR), SRaR, RLPR, DeepSeek-V4 同体 GRM</td>
+              <td><a href="reward-design.html#sub-p3">下篇 §2.3 &amp; §3.1</a></td>
+            </tr>
+            <tr>
+              <td>多领域沙箱梯度打架与万亿 MoE 长链重要性比率崩溃</td>
+              <td>DeepSeek-V4.1 OPD, MiniMax-M4 (28 轨 MOPD), Qwen GSPO</td>
+              <td><a href="reward-design.html#sec-flagships">下篇 §03 旗舰深潜</a></td>
+            </tr>
+            <tr>
+              <td>30+ 轮容器交互免独立 PRM 过程归因，以及防评测感知越狱</td>
+              <td>Seed-2.0 Hindsight, VALVE/ADRS, GLM-5 Critic, Harbor/Mill</td>
+              <td><a href="reward-design.html#sec-impl">下篇 §04 代码与脚本实证</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-  <footer>
-    RLVR Panorama Monograph Suite · Self-Contained Static Archive · stein-wang0226/rlvr-survey
-  </footer>
-</div>
-
+    <footer>
+      <span>RLVR 后训练全景调研合集 · 完全自包含离线静态版</span>
+      <span>仓库地址：stein-wang0226/rlvr-survey</span>
+    </footer>
+  </main>
 </body>
 </html>
