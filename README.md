@@ -8,10 +8,9 @@
 
 1. **[合集总门户 (`index.html`)](https://stein-wang0226.github.io/rlvr-survey/)**
    - 端到端 RLVR 研发实施六步 SOP 泳道图与 40 项代表性算法/旗舰模型跨卷检索索引。
-2. **[上篇：RLVR 探索瓶颈与无污染轨迹合成 (`exploration.html`)](https://stein-wang0226.github.io/rlvr-survey/exploration.html)**
-   - 无 Critic 组相对优化（GRPO）中的 **零方差梯度死锁** 与 **`Pass@1` vs `Pass@k` 倒挂机制**；
-   - 五大主流破冰路线：优化器控熵（`DAPO` / `GSPO` / `CISPO` / `ProRL`）、动态前沿课程（`AdaRFT` / `DARS`）、全错负样本挖掘（`NSR` / `RL-ZVP` / `PKPO`）、树状过程信度（`VinePPO` / `TreeRPO` / `SRaR`）；
-   - 弱模型解难题时 **外部 Hint 的两层因果污染机制（Oracle 跳步）**、**跨断层去污染五步交互式 SOP**、物理 KV 截断、局部轨迹修复（Trajectory Repair）与同策略蒸馏（`LUFFY` / `ROSD` / `CoTrek`）。
+2. **[上篇：弱模型解难题中的 Hint 引导方式、轨迹污染问题与去偏移方法调研 (`exploration.html`)](https://stein-wang0226.github.io/rlvr-survey/exploration.html)**
+   - **核心焦点**：弱模型解难题时 **Hint 的五种主流注入方式与工业界常用边界**、**Hint 污染后续 CoT 引发分布偏移的四大病症（KV 注意力泄漏与无动机 Oracle 跳步）**，以及**采样物理截断、$\Delta_t$ 惊喜度局部搭桥改写、重要性采样静音与五步交互式去污染 SOP**（`R3 / BREAD / LUFFY / ROSD / CoTrek / OPD`）；
+   - **客观全局坐标**：无 Critic 组相对优化（GRPO）中的 **零方差梯度死锁** 与 **`Pass@1` vs `Pass@k` 倒挂机制**，以及无需外部 Hint 的四大原生破冰路线（`DAPO / GSPO / CISPO / ProRL`、`AdaRFT / DARS`、`NSR / RL-ZVP / PKPO`、`VinePPO / TreeRPO / SRaR`）。
 3. **[下篇：RLVR 奖励设计与在线蒸馏归因 (`reward-design.html`)](https://stein-wang0226.github.io/rlvr-survey/reward-design.html)**（附 Markdown 原稿 `rlvr-reward-design-2026h2-report.md`）
    - **`0/1` vs 悬崖部分分（Cliff Bonus）vs 在线分布蒸馏**：Harbor 生信沙箱四轨迹交互式配对算例，揭示线性通过率诱发空壳刷分与 GRPO 极小标准差百倍放大机制；
    - **四大主流奖励选型决策路由 SOP** 与肿瘤临床开放域原子二值清单（`RaR / SRaR`）正反案例；

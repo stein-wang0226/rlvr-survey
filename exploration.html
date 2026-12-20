@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RLVR 探索瓶颈与无污染轨迹合成</title>
-  <meta name="description" content="深度剖析强化学习可验证奖励（RLVR）中的探索瓶颈与零方差梯度死锁，系统梳理优化器控熵、动态前沿课程、负样本与Pass@k优化、树状信度分配，以及弱模型无污染Hint引导、轨迹局部改写与同策略蒸馏（OPD）五大主流路线。" />
+  <title>弱模型解难题中的 Hint 引导方式、轨迹污染问题与去偏移方法调研</title>
+  <meta name="description" content="主要讨论弱模型攻克零方差难题时的五种 Hint 注入方式、Hint 污染后续 CoT 导致分布偏移的四大病症，以及采样物理截断、局部轨迹改写与梯度对齐三道解决防线，并客观锚定 RLVR 探索破局五大主流路线。" />
   <link rel="stylesheet" href="assets/katex.min.css" />
   <script defer src="assets/katex.min.js"></script>
   <script defer src="assets/auto-render.min.js"></script>
@@ -1017,7 +1017,7 @@
   <header class="masthead">
     <div class="masthead-brand">
       <span class="masthead-tag">Part I · 上篇</span>
-      <span>RLVR 探索瓶颈、零方差与轨迹合成调研</span>
+      <span>弱模型 Hint 引导、轨迹污染与 RLVR 探索破冰</span>
     </div>
     <div class="masthead-actions">
       <a class="btn-ghost" href="index.html">合集总览</a>
@@ -1042,8 +1042,11 @@
         <li><a href="#route-2" class="toc-sub">路线 2：动态采样与前沿课程</a></li>
         <li><a href="#route-3" class="toc-sub">路线 3：全错挖掘与 Pass@k 目标</a></li>
         <li><a href="#route-4" class="toc-sub">路线 4：奖励稠密化与树状信度</a></li>
-        <li><a href="#sec-weak-hint">03. 专题深潜：弱模型解难题与去污染</a></li>
+        <li><a href="#sec-weak-hint">03. 核心专题：Hint 方式、污染问题与解法</a></li>
+        <li><a href="#hint-ways" class="toc-sub">3.1 Hint 五种方式与业界应用边界</a></li>
+        <li><a href="#hint-problems" class="toc-sub">3.2 存在的问题：四大 CoT 污染病症</a></li>
         <li><a href="#fig-decontamination" class="toc-sub">图 3：KV 泄漏机制与结构化隔离</a></li>
+        <li><a href="#hint-solutions" class="toc-sub">3.3 解决方法：去偏移四大技术体系</a></li>
         <li><a href="#fig-synth-sop" class="toc-sub">图 4：跨断层去污染合成五步 SOP</a></li>
         <li><a href="#case-study" class="toc-sub">案例诊断：Oracle 跳步 vs 局部修复</a></li>
         <li><a href="#sec-matrix">04. 2025–2026 核心文献对比矩阵</a></li>
@@ -1051,8 +1054,8 @@
       </ul>
 
       <div class="sidebar-meta">
-        <strong>调研范围与定位（上篇）</strong>
-        覆盖 DeepSeek、ByteDance Seed、Qwen3、MiniMax-M1、NVIDIA ProRL 及 NeurIPS / ICLR / ICML / ACL 2025–2026 共 18 项代表性工作。<br><br>
+        <strong>核心讨论主线（上篇）</strong>
+        重点聚焦弱模型解难题时：<strong>① Hint 的五种给法与业界常用边界</strong> → <strong>② Hint 污染 CoT 引发分布偏移的四大病症</strong> → <strong>③ 采样隔离、局部改写与梯度修正解法</strong>，并客观锚定原生 RLVR 四大破冰路线。<br><br>
         <a href="reward-design.html" style="color:var(--teal);font-weight:600;text-decoration:none;">→ 阅读下篇：2026 H2 奖励设计、MOPD/OPSD 与沙箱防作弊</a>
       </div>
     </aside>
@@ -1060,13 +1063,13 @@
     <!-- Main Content -->
     <main class="report">
       <div class="hero" id="sec-overview">
-        <div class="hero-eyebrow">Post-Training &amp; Reasoning LLM Frontier Survey · 2025–2026</div>
-        <h1>RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研</h1>
+        <div class="hero-eyebrow">Hint-Guided Trajectory Synthesis &amp; RLVR Exploration Survey · 2025–2026</div>
+        <h1>弱模型解难题中的 Hint 引导方式、轨迹污染问题与去偏移方法深度调研</h1>
         <p class="hero-subtitle">
-          从原生策略优化器控熵、零方差负样本挖掘，到弱模型解难题时的 Hint 因果污染消除、局部轨迹修复（Trajectory Repair）与同策略蒸馏（On-Policy Distillation）
+          主要讨论零方差冷启动下「如何向弱模型注入 Hint、为什么 Hint 会污染后续 CoT 导致训练-测试分布偏移、以及采样物理截断 / 局部轨迹改写 / 梯度对齐等系统性解决方法」，并客观锚定业界 RLVR 五大探索破局路线
         </p>
         <div class="hero-meta">
-          <span><strong>主题分类：</strong>RLVR / On-Policy Distillation / Synthetic Reasoning</span>
+          <span><strong>核心主线：</strong>Hint 五种方式 · CoT 污染四大病症 · 去偏移三层防线与五步 SOP</span>
           <span><strong>文献跨度：</strong>2025 Q1 – 2026 Q4（18 篇核心代表作）</span>
           <span><strong>阅读耗时：</strong>约 12 分钟</span>
         </div>
@@ -1074,15 +1077,15 @@
 
       <!-- BLUF / TL;DR -->
       <div class="tldr-card">
-        <div class="tldr-label">Bottom Line Up Front (核心结论先行)</div>
+        <div class="tldr-label">Bottom Line Up Front (核心讨论导读)</div>
         <p>
-          <strong>1. 底层矛盾：</strong>以 GRPO 为代表的可验证奖励强化学习（RLVR）面临双重物理锁死——面对难题全错时触发<strong>零方差梯度死锁（Zero-Variance Null-Gradient）</strong>，而在训练早期又因快速压低策略熵造成<strong>分布锐化而非边界扩张（<code>Pass@1</code> 上升但大 $k$ 下的 <code>Pass@k</code> 反而跌破基座模型）</strong>。
+          <strong>1. 为什么需要外部引导（第 01–02 章）：</strong>以 GRPO 为代表的 RLVR 面临双重物理锁死——难题全错时触发<strong>零方差梯度死锁（Zero-Variance Null-Gradient）</strong>，训练早期又因压低策略熵造成<strong>分布锐化而非边界扩张（<code>Pass@1</code> 上升但大 $k$ 下 <code>Pass@k</code> 反低于基座）</strong>。旗舰大模型（无更强 Teacher）首选优化器控熵、动态课程、负样本排错与过程稠密奖励四条原生路线；但在<strong>弱模型跨断层冷启动（<code>Pass@1024 = 0</code>）、离线长尾合成与多步 Agent 卡死纠偏</strong>中，引入 Hint 引导是高频刚需。
         </p>
         <p>
-          <strong>2. 客观工业界主次版图：</strong>业界解决该瓶颈共有五大技术路线。在<strong>旗舰大模型（无更强 Teacher）</strong>量产中，主流首选并非外部加 Hint，而是依靠<strong>① 优化器非对称截断与分叉词控熵（DAPO / GSPO / CISPO / ProRL）</strong>、<strong>② 动态过滤与自适应前沿课程（Dynamic Sampling / AdaRFT / DARS）</strong>、<strong>③ 零方差负样本强化与直接 <code>Pass@k</code> 梯度（NSR / RL-ZVP / PKPO）</strong>以及<strong>④ 树状过程信度与量表奖励稠密化（TreeRPO / VinePPO / SRaR）</strong>。
+          <strong>2. Hint 的方式与存在的问题（第 03 章 3.1–3.2 节）：</strong>业界 Hint 涵盖<strong>答案暴露合理化、分层元认知提示、错后诊断 Critique、CoT 助手前缀接力与 Token 级概率引导（OPD）</strong>五种方式。将 Hint $h$ 直接放入 Prompt 的核心问题在于 <strong>KV Cache 全程注意力泄漏</strong>——不仅造成表面话术泄密，更诱发无铺垫的 <strong>Oracle 跳步（单步惊喜度悬崖 $\Delta_t \gg \tau$）</strong>、<strong>逆向迎合终点导致试探与验算坍缩</strong>，以及<strong>提示奖励偏移（Hinted Reward Shift）</strong>，导致训练分虚高而无 Hint 测试泛化倒退。
         </p>
         <p>
-          <strong>3. 弱模型跨断层破局（第 5 路线）：</strong>当弱模型面对远超能力边界的难题（连 <code>Pass@1024 = 0</code>）必须借力特权信息（Hint / Teacher）时，业界已从“Prompt 塞答案离线造数据 SFT”全面转向<strong>前缀物理截断接力（R3 / BREAD / Prefix-RFT）</strong>、<strong>混合策略正则化重要性采样（LUFFY）</strong>以及<strong>学生主导采样的同策略局部蒸馏与修复（Qwen3 OPD / ROSD / CoTrek）</strong>，从因果结构与梯度权重两端根除 Hint 对后续轨迹的分布污染。
+          <strong>3. 消除分布偏移的解决方法（第 03 章 3.3–3.4 节）：</strong>2025–2026 前沿收敛为<strong>采样隔离 · 局部改写 · 梯度兜底三层解法</strong>：用<strong>前缀物理截断盲测续写（R3 / BREAD / Prefix-RFT）</strong>与<strong>先错后引（Meta-Hints）</strong>从源头阻断后续污染；用单次前向 $\Delta_t$ 扫描定位断层并做<strong>首个错误句保留与动机搭桥改写（ROSD / CoTrek）</strong>；配合<strong>正则化重要性采样静音低概率 Oracle 词（LUFFY）</strong>、<strong>梯度投影（HATCH）</strong>与<strong>同策略蒸馏（Qwen3 OPD）</strong>，破冰后切回纯无提示 RL 收口。
         </p>
       </div>
 
@@ -1545,38 +1548,97 @@ def rlvr_policy_loss(
         </div>
       </section>
 
-      <!-- SECTION 3: DEEP DIVE ON WEAK MODEL + HINT DECONTAMINATION + TRAJECTORY REWRITING -->
+      <!-- SECTION 3: DEEP DIVE ON HINT WAYS, PROBLEMS, AND SOLUTIONS -->
       <section id="sec-weak-hint">
-        <h2><span class="sec-num">03</span>弱模型跨断层去污染与轨迹修复</h2>
+        <h2><span class="sec-num">03</span>核心专题：弱模型解难题中 Hint 的方式、污染问题与去偏移方法</h2>
         <p class="section-lead">
-          当学生模型参数量较小（如 1.5B–8B）或面对全新专业领域时，会遭遇<strong>绝对能力断层（<code>Pass@1024 = 0</code>）</strong>——此时前四条原生 RL 路线因基座先验中不存在可达回路而失灵，必须引入特权引导（路线 5）。核心问题在于借助外力获取正样本轨迹的同时，消除 Hint 对后续轨迹的分布污染。
+          当学生模型参数量较小（如 1.5B–8B）或面对全新专业领域时，会遭遇<strong>绝对能力断层（<code>Pass@1024 = 0</code>）</strong>——此时前四条原生 RL 路线因基座先验中不存在可达回路而失灵，必须引入特权引导（路线 5）。本章系统解答三个核心问题：<strong>① Hint 有哪些主流给法及业界常用边界；② Hint 为什么会污染 CoT 引发分布偏移；③ 如何从采样、改写与梯度三层彻底解决分布偏移。</strong>
         </p>
 
-        <h3>3.1 从测试期扩展到特权信息介入</h3>
+        <h3 id="hint-ways">3.1 Hint 的五种主流方式与工业界常用边界</h3>
         <p>
-          按对学生原始分布 $\pi_\theta(y \mid x)$ 的侵入程度从零到高排列，弱模型获取难题正样本轨迹共有两道防线：
+          按对学生原始分布 $\pi_\theta(y \mid x)$ 的侵入程度从零到高排列，弱模型获取难题正样本轨迹先经零特权扩展，再进入五类特权引导：
         </p>
         <ol>
           <li>
-            <strong>第一道防线（零特权信息 Test-Time Scaling，100% 天然同分布）：</strong>
-            包括高温度 Best-of-$N$ 拒绝采样、<strong>步骤级树搜索（MCTS / Beam Search + PRM）</strong>，以及<strong>基于真实测试期可复现反馈的多轮自修正（Execution/Compiler Feedback &amp; Reflexion）</strong>。注意：只要反馈信号（如 Python 报错堆栈、单元测试断言）在真实测试环境同样可得，将其拼接为“尝试 → 报错 → 反思 → 修正”的长轨迹就属于合法同分布探索，不存在特权泄漏。
+            <strong>前置防线（零特权信息 Test-Time Scaling，100% 天然同分布）：</strong>
+            包括高温度 Best-of-$N$ 拒绝采样、<strong>步骤级树搜索（MCTS / Beam Search + PRM）</strong>，以及<strong>基于真实测试期可复现反馈的多轮自修正（Execution/Compiler Feedback &amp; Reflexion）</strong>。只要反馈信号（如 Python 报错堆栈、单元测试断言）在真实测试环境同样可得，将其拼接为“尝试 → 报错 → 反思 → 修正”的长轨迹就属于合法同分布探索，不存在特权泄漏。
           </li>
           <li>
-            <strong>第二道防线（特权信息 $h$ 破冰，存在分布偏移风险）：</strong>
-            当纯 TTS 依然 <code>Pass@N = 0</code> 时，不得不引入测试期不可见的特权信息 $h$（参考答案、专家解法前缀、错误诊断或关键引理）。一旦把 $h$ 粗暴放入 Prompt 采样 $y \sim \pi_\theta(\cdot \mid x, h)$，就会引发严重的两层污染。
+            <strong>特权引导介入（五种 Hint 注入光谱与工业界真实分工）：</strong>
+            当纯 TTS 依然 <code>Pass@N = 0</code> 时，工业界在<strong>离线长尾难题冷启动合成</strong>与<strong>多步 Agent/代码卡死场外纠偏</strong>中高频使用强模型给 Hint，而在同词表强带弱在线训练中则多用 OPD 概率引导平替：
           </li>
         </ol>
 
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hint 注入方式</th>
+                <th>具体构造机制</th>
+                <th>破冰率</th>
+                <th>CoT 污染风险</th>
+                <th>工业界常用场景与代表工作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>方式 1：答案暴露合理化</strong><br/>(Answer Rationalization)</td>
+                <td>在 Prompt 中直接告知标准答案 $y^*$ 或完整解析，让弱模型补写推导过程。</td>
+                <td>极高</td>
+                <td><span class="pill pill-prod">极高 (全链倒推)</span></td>
+                <td>经典 <code>STaR</code>；早期离线合成（因偏移过重现已少直接裸用）。</td>
+              </tr>
+              <tr>
+                <td><strong>方式 2：阶梯式概念与元提示</strong><br/>(Tiered Meta-Hints)</td>
+                <td>严禁泄露答案或算式，按 L1（抽象元认知方向）→ L2（定理/工具）→ L3（局部子条件）按需升级。</td>
+                <td>中高</td>
+                <td><span class="pill pill-front">中低 (可控)</span></td>
+                <td>离线预烘焙分级提示题库 + 在线 RL（<code>Scaf-GRPO</code> / <code>HINT</code> / <code>QuestA</code>）。</td>
+              </tr>
+              <tr>
+                <td><strong>方式 3：错后诊断式提示</strong><br/>(Critique-as-Hint)</td>
+                <td>弱模型先盲做失败得 $y_{\text{fail}}$；强模型对比 GT 仅针对首个错误点给一句“错因诊断 + 转向方向”。</td>
+                <td>高</td>
+                <td><span class="pill pill-front">低 (保留原生试错)</span></td>
+                <td><strong>大厂离线合成与多步 Agent 纠偏最常用</strong>；<code>ROSD</code>。</td>
+              </tr>
+              <tr>
+                <td><strong>方式 4：CoT 助手前缀接力</strong><br/>(Assistant Prefix Handoff)</td>
+                <td>Prompt 不放任何 Hint；截取破局前 $k$ 步预填进 Assistant 开头，弱模型在纯原题下盲测续写。</td>
+                <td>高</td>
+                <td><span class="pill pill-bridge">极低 (后段零泄漏)</span></td>
+                <td>跨词表在线/离线破冰首选（<code>R3</code> / <code>BREAD</code> / <code>Prefix-RFT</code> / <code>UFT</code>）。</td>
+              </tr>
+              <tr>
+                <td><strong>方式 5：Token 级隐式概率提示</strong><br/>(Logit-Level OPD)</td>
+                <td>不生成文本 Hint；弱模型全程盲采，同词表强模型在分叉 token 上给逆向 KL 概率引导。</td>
+                <td>高</td>
+                <td><span class="pill pill-bridge">零文本污染</span></td>
+                <td><strong>同家族强带弱主力平替</strong>（<code>Qwen3 OPD</code> / Thinking Machines OPD / <code>SDFT</code>）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="hint-problems">3.2 存在的问题：Hint 污染后续 CoT 引发分布偏移的四大病症</h3>
+        <p>
+          将带提示条件采出的轨迹 $y \sim \pi_\theta(\cdot \mid x, h)$ 用于训练无提示策略 $\pi_\theta(y \mid x)$ 时，会产生仅靠正则清洗完全无法消除的<strong>四大污染病症</strong>：
+        </p>
+
         <div class="callout warning">
-          <div class="callout-title">深层机制剖析：Prompt 内置 Hint 对后续轨迹的双层因果污染</div>
+          <div class="callout-title">深层病理剖析：Prompt 内置 Hint 污染 CoT 的四种表现形式</div>
           <p style="margin-bottom: 8px;">
-            <strong>第一层：显式文本泄漏（表层污染，易正则清洗）</strong>——推理链中出现“根据提示可知…”、“既然已知最终答案等于 42，我们验证一下…”等字眼。
+            <strong>病症 1 · 显式文本泄漏（表层污染，易正则清洗但治标不治本）</strong>——推理链中出现“根据提示可知…”、“既然已知最终答案等于 42，我们验证一下…”等指代字眼。
           </p>
           <p style="margin-bottom: 8px;">
-            <strong>第二层：隐式因果污染（深层流形偏移，正则清洗完全无效）</strong>——只要 $h$ 驻留在 System/User Prompt 的 KV Cache 中，自回归生成的<strong>每一个后续 token 都会通过 Self-Attention 持续访问特权终点信息</strong>。
+            <strong>病症 2 · KV Cache 持续偷看与无动机 Oracle 跳步（Unmotivated Oracle Leaps，最致命）</strong>——只要 $h$ 驻留在 System/User Prompt 的 KV Cache 中，自回归生成的<strong>每一个后续 token 都会通过 Self-Attention 持续访问特权终点信息</strong>。模型第一步便直接构造冷门辅助函数，跳过了无提示时必需的试探与排除，该步在真实测试策略下的条件概率 $\pi_\theta(y_t \mid x, y_{1:t-1}) \approx 0$，直接 SFT 会造成百倍异常梯度冲击基座原有流形。
+          </p>
+          <p style="margin-bottom: 8px;">
+            <strong>病症 3 · 逆向迎合终点与搜索行为坍缩（Backward Rationalization &amp; Missing Verification）</strong>——因 Hint 提前指明唯一正确方向，CoT 退化为笔直的“事后诸葛亮”，推导因果顺序倒置，且<strong>彻底丢失了真实盲测时必需的试探死路、交叉算术验算与自我回溯</strong>。
           </p>
           <p style="margin-bottom: 0;">
-            这会诱发两类病理特征：<strong>① 无动机 Oracle 跳步（Unmotivated Oracle Leaps）</strong>：模型第一步便直接构造冷门辅助函数，跳过了无提示时必需的试探与排除，该步在真实测试策略下的条件概率 $\pi_\theta(y_t \mid x, y_{1:t-1}) \approx 0$；<strong>② 逆向迎合终点（Backward Rationalization）</strong>：推导顺序倒置且缺失自然的自我验证与回溯，直接 SFT 会造成严重梯度冲击与泛化退化。
+            <strong>病症 4 · 提示奖励偏移与特权压制（Hinted Reward Shift &amp; Privilege Illusion）</strong>——RL 更新过度集中在“有辅助才走得通”的轨迹流形上（<code>HATCH</code>），或在自蒸馏高熵分叉点错误压制学生正常的犹豫试探词，造成训练奖励虚高但无提示盲测泛化倒退。
           </p>
         </div>
 
@@ -1683,7 +1745,10 @@ def rlvr_policy_loss(
           </figcaption>
         </figure>
 
-        <h3>3.2 消除分布偏移与轨迹改写的四大方法</h3>
+        <h3 id="hint-solutions">3.3 解决方法：消除 Hint 分布偏移与轨迹改写的四大技术体系</h3>
+        <p>
+          针对上述四大污染病症，业界沿<strong>「采样时源头隔离（方法 1 &amp; 3）→ 入库前 $\Delta_t$ 扫描与局部外科手术改写（方法 2）→ 训练层高偏移词 Mask / 重要性降权与原生 RL 收口（方法 4）」</strong>构建了完整去偏移体系：
+        </p>
 
         <h4>方法 1：前缀物理截断与逆向退火（R3 / BREAD / Prefix-RFT）</h4>
         <p>
@@ -1739,7 +1804,7 @@ def rlvr_policy_loss(
         </ul>
 
         <!-- FIGURE 4 + INTERACTIVE 5-STAGE DECONTAMINATION SOP -->
-        <h3>3.3 弱模型轨迹去污染合成五步工程 SOP</h3>
+        <h3>3.4 弱模型轨迹去污染合成五步工程 SOP</h3>
         <figure class="diagram-card" id="fig-synth-sop">
           <div class="svg-wrap" tabindex="0" role="region" aria-label="弱模型轨迹合成与 Oracle 去污染五步验收 SOP 泳道图">
             <svg viewBox="0 0 940 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="从零特权初筛、前缀截断续写、前向测 Δ_t 检测 Oracle 跳步、局部搭桥修复到重要性加权入库的完整 SOP">
