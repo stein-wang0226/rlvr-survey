@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研 (2025–2026)</title>
+  <title>RLVR 探索瓶颈与无污染轨迹合成</title>
   <meta name="description" content="深度剖析强化学习可验证奖励（RLVR）中的探索瓶颈与零方差梯度死锁，系统梳理优化器控熵、动态前沿课程、负样本与Pass@k优化、树状信度分配，以及弱模型无污染Hint引导、轨迹局部改写与同策略蒸馏（OPD）五大主流路线。" />
   <link rel="stylesheet" href="assets/katex.min.css" />
   <script defer src="assets/katex.min.js"></script>
@@ -874,6 +874,66 @@
       color: var(--ink);
     }
 
+    /* Interactive 5-Stage SOP Inspector */
+    .sop-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 10px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+    }
+    .sop-stages {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+      font-family: var(--font-sans);
+    }
+    .sop-btn {
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-top: 3px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .sop-btn span { display: block; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; color: var(--ink-muted); }
+    .sop-btn b { display: block; font-size: 0.84rem; color: var(--ink); margin: 2px 0; }
+    .sop-btn small { display: block; font-size: 0.72rem; color: var(--emerald); }
+    .sop-btn:hover, .sop-btn[aria-current="step"] {
+      border-color: var(--emerald);
+      border-top-color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+    .sop-pane {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--emerald);
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      line-height: 1.65;
+    }
+    .sop-pane h4 { margin: 0 0 6px; font-size: 0.94rem; }
+    .sop-dl {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .sop-dl div { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; }
+    .sop-dl dt { font-weight: 700; font-size: 0.74rem; color: var(--emerald); text-transform: uppercase; letter-spacing: 0.04em; }
+    .sop-dl dd { margin: 4px 0 0; font-size: 0.8rem; color: var(--ink-secondary); }
+    svg .sop-active { stroke-width: 2.8 !important; filter: drop-shadow(0 2px 5px rgba(27, 101, 71, 0.22)); }
+    svg .halo { paint-order: stroke; stroke: #FAF8F3; stroke-width: 4px; stroke-linejoin: round; }
+
     /* Footer */
     footer.report-footer {
       margin-top: 64px;
@@ -920,9 +980,10 @@
 
     @media (max-width: 720px) {
       .hero h1 { font-size: 1.72rem; }
-      .stat-grid, .trace-compare, .playbook-grid {
+      .stat-grid, .trace-compare, .playbook-grid, .sop-dl {
         grid-template-columns: 1fr;
       }
+      .sop-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     /* Print-Friendly PDF Export */
@@ -931,9 +992,10 @@
         background: #FFF;
         font-size: 11pt;
       }
-      .masthead, .sidebar, #progress-bar, .filter-bar {
+      .masthead, .sidebar, #progress-bar, .filter-bar, .sop-stages, .sop-bar {
         display: none !important;
       }
+      .sop-pane[hidden] { display: block !important; }
       .layout {
         display: block;
         padding: 0;
@@ -982,7 +1044,8 @@
         <li><a href="#route-4" class="toc-sub">路线 4：奖励稠密化与树状信度</a></li>
         <li><a href="#sec-weak-hint">03. 专题深潜：弱模型解难题与去污染</a></li>
         <li><a href="#fig-decontamination" class="toc-sub">图 3：KV 泄漏机制与结构化隔离</a></li>
-        <li><a href="#case-study" class="toc-sub">案例诊断：神谕跳步 vs 局部修复</a></li>
+        <li><a href="#fig-synth-sop" class="toc-sub">图 4：跨断层去污染合成五步 SOP</a></li>
+        <li><a href="#case-study" class="toc-sub">案例诊断：Oracle 跳步 vs 局部修复</a></li>
         <li><a href="#sec-matrix">04. 2025–2026 核心文献对比矩阵</a></li>
         <li><a href="#sec-playbook">05. 工业界选型配方与研究决策点</a></li>
       </ul>
@@ -1037,7 +1100,7 @@
         <div class="stat-box">
           <div class="stat-kicker">瓶颈 3 · 特权提示污染</div>
           <div class="stat-value">$\Delta_t \gg \tau$ (Oracle Leap)</div>
-          <div class="stat-desc">Prompt 内置 Hint 驻留 KV Cache 引发“神谕跳步”，无提示测试时条件概率趋近于零。</div>
+          <div class="stat-desc">Prompt 内置 Hint 驻留 KV Cache 引发无铺垫的“Oracle 跳步”，无提示测试时条件概率趋近于零。</div>
         </div>
       </div>
 
@@ -1140,20 +1203,20 @@
               <line x1="114" y1="168" x2="154" y2="186" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
               <line x1="114" y1="178" x2="154" y2="230" stroke="#374151" stroke-width="1.3" marker-end="url(#arrow-ink)"/>
 
-              <rect x="158" y="80" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
-              <text x="217" y="100" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽¹⁾ → r₁ = 0 (错)</text>
+              <rect x="156" y="80" width="128" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="220" y="100" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽¹⁾ → r₁ = 0 (错)</text>
 
-              <rect x="158" y="124" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
-              <text x="217" y="144" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽²⁾ → r₂ = 0 (错)</text>
+              <rect x="156" y="124" width="128" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="220" y="144" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽²⁾ → r₂ = 0 (错)</text>
 
-              <rect x="158" y="168" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
-              <text x="217" y="188" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽³⁾ → r₃ = 0 (错)</text>
+              <rect x="156" y="168" width="128" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="220" y="188" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽³⁾ → r₃ = 0 (错)</text>
 
-              <rect x="158" y="212" width="118" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
-              <text x="217" y="232" text-anchor="middle" font-family="monospace" font-size="11" fill="#7D2027">y⁽ᴳ⁾ → r_G = 0 (错)</text>
+              <rect x="156" y="212" width="128" height="32" rx="4" fill="#FDF2F2" stroke="#E8B4B4"/>
+              <text x="220" y="232" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#7D2027">y⁽ᴳ⁾ → r_G = 0 (错)</text>
 
               <!-- Arrow to Advantage Deadlock -->
-              <line x1="276" y1="162" x2="310" y2="162" stroke="#9B2C2C" stroke-width="1.6" marker-end="url(#arrow-red)"/>
+              <line x1="284" y1="162" x2="310" y2="162" stroke="#9B2C2C" stroke-width="1.6" marker-end="url(#arrow-red)"/>
 
               <rect x="314" y="108" width="122" height="108" rx="6" fill="#FDF2F2" stroke="#9B2C2C" stroke-width="1.6"/>
               <text x="375" y="134" text-anchor="middle" font-family="monospace" font-size="11.5" font-weight="700" fill="#9B2C2C">μ_r = 0, σ_r = 0</text>
@@ -1232,7 +1295,7 @@
 
       <!-- SECTION 2 -->
       <section id="sec-routes">
-        <h2><span class="sec-num">02</span>客观全局版图：业界五大主流技术路线 (2025–2026)</h2>
+        <h2><span class="sec-num">02</span>工业界五大主流破冰路线</h2>
         <p class="section-lead">
           脱离“只靠加 Hint 造数据”的单一视角，工业界与学术界围绕<strong>基座先验中是否仍存在微弱可达解（<code>Pass@Large_K > 0</code> 还是 <code>= 0</code>）</strong>，分化出四条原生强化学习路线与一条跨能力断层引导路线。
         </p>
@@ -1254,8 +1317,8 @@
               </defs>
 
               <!-- Top Entry Diagnostic Node -->
-              <rect x="250" y="12" width="440" height="58" rx="8" fill="#181A1F"/>
-              <text x="470" y="36" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">能力边界诊断门控：目标难题在基座大预算采样下 Pass@1024 是否大于 0？</text>
+              <rect x="200" y="12" width="540" height="58" rx="8" fill="#181A1F"/>
+              <text x="470" y="36" text-anchor="middle" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF">能力边界诊断门控：基座在大预算采样下 Pass@1024 &gt; 0 还是 = 0</text>
               <text x="470" y="56" text-anchor="middle" font-family="monospace" font-size="11" fill="#D1D5DB">决定采用「原生 RL 分布内挖掘」还是「跨能力断层外部知识桥接」</text>
 
               <!-- Left Branch vs Right Branch Arrows -->
@@ -1301,7 +1364,7 @@
               <!-- Right Container: Route 5 Cross-Capability Bridge -->
               <rect x="592" y="118" width="334" height="264" rx="8" fill="#EEF8F3" stroke="#1B6547" stroke-width="1.5"/>
               <text x="608" y="142" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#1B6547">Pass@1024 = 0：路线 5 跨断层引导与 OPD</text>
-              <text x="608" y="159" font-family="sans-serif" font-size="10.5" fill="#134E37">（中小模型 ≤8B / 极难冷启动专武 · 第 03 节深潜）</text>
+              <text x="608" y="159" font-family="sans-serif" font-size="10.5" fill="#134E37">（中小模型 ≤8B / 极难冷启动核心方案 · 第 03 节深潜）</text>
 
               <rect x="606" y="170" width="306" height="60" rx="5" fill="#FFFFFF" stroke="#B2DCC8"/>
               <text x="618" y="190" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#1B6547">5A · 专家前缀物理截断 + 逆向退火</text>
@@ -1345,7 +1408,7 @@
           </p>
           <ul>
             <li>
-              <strong>DAPO (<code>Clip-Higher</code> + 移除固定 KL) [ByteDance Seed, 2025]：</strong>在标准 $\epsilon=0.2$ 下，概率为 $0.01$ 的高价值新思路 token 单步最高只能涨到 $0.012$，而概率 $0.8$ 的套路词却能轻松霸占分布。DAPO 将上下截断解耦（如 $\epsilon_{\text{low}}=0.2,\,\epsilon_{\text{high}}=0.28$），并移除将策略死死拽回初始分布的固定参考模型 KL 惩罚，成为开源 <code>verl</code> 框架的事实标准。
+              <strong>DAPO (<code>Clip-Higher</code> + 移除固定 KL) [ByteDance Seed, 2025]：</strong>在标准 $\epsilon=0.2$ 下，概率为 $0.01$ 的高价值新思路 token 单步最高只能涨到 $0.012$，而概率 $0.8$ 的高频常规词却迅速主导概率分布。DAPO 将上下截断解耦（如 $\epsilon_{\text{low}}=0.2,\,\epsilon_{\text{high}}=0.28$），并移除将策略强行拉回初始分布的固定参考模型 KL 惩罚，成为开源 <code>verl</code> 框架的事实标准。
             </li>
             <li>
               <strong>GSPO [Qwen3 主力算法, arXiv:2507.18071] 与 CISPO [MiniMax-M1 主力算法, arXiv:2506.13585]：</strong>
@@ -1407,32 +1470,32 @@ def rlvr_policy_loss(
         token_loss = -clipped_weight * advantages * logp_new
 
     elif mode == "luffy_offpolicy_shaping":
-        # LUFFY: 混入外部正确轨迹打破全错零方差；用正则化塑形 f(r)=r/(r+γ) 平滑衰减低亲和度神谕词
+        # LUFFY: 混入外部正确轨迹打破全错零方差；用正则化塑形 f(r)=r/(r+γ) 平滑衰减低亲和度 Oracle 词元
         gamma = 0.1
         shaped_weight = (ratio / (ratio + gamma)).detach()
         token_loss = -shaped_weight * advantages * logp_new
 
     return (token_loss * valid_mask).sum() / valid_mask.sum().clamp_min(1.0)</code></pre>
           <div class="artifact-caption">
-            <strong>代码证据解读（Artifact 01）：</strong>对比可见五种方法对重要性比率 $\rho_t$ 的几何处理差异。<code>vanilla_grpo</code> 在 $\rho_t &gt; 1.2$ 且 $\hat{A}&gt;0$ 时导数完全截断为 $0$；<code>dapo_clip_higher</code> 通过非对称上界释放正向探索；<code>gspo_qwen3</code> 将比率聚合到序列级几何均值以稳定超长链与 MoE 训练；<code>cispo_minimax</code> 与 <code>luffy_offpolicy_shaping</code> 则通过 <code>.detach()</code> 将比率转化为平滑标量权重，前者防止在策略越界断流，后者自动对学生模型极低概率的“离策略神谕词”（$\rho_t \to 0$）实现软性梯度屏蔽。
+            <strong>代码证据解读（Artifact 01）：</strong>对比可见五种方法对重要性比率 $\rho_t$ 的几何处理差异。<code>vanilla_grpo</code> 在 $\rho_t &gt; 1.2$ 且 $\hat{A}&gt;0$ 时导数完全截断为 $0$；<code>dapo_clip_higher</code> 通过非对称上界释放正向探索；<code>gspo_qwen3</code> 将比率聚合到序列级几何均值以稳定超长链与 MoE 训练；<code>cispo_minimax</code> 与 <code>luffy_offpolicy_shaping</code> 则通过 <code>.detach()</code> 将比率转化为平滑标量权重，前者防止在策略越界断流，后者自动对学生模型极低概率的“离策略 Oracle 词元”（$\rho_t \to 0$）实现软性梯度屏蔽。
           </div>
         </div>
 
         <!-- ROUTE 2 -->
         <div class="route-card" id="route-2">
           <div class="route-card-head">
-            <h3>路线 2：动态采样、在线前沿课程与自适应算力分配</h3>
+            <h3>路线 2：动态采样与自适应前沿课程</h3>
             <span class="pill pill-prod">工业界数据引擎标配</span>
           </div>
           <p>
-            既然 $\text{acc}=0$ 和 $\text{acc}=1$ 的采样组不产生梯度，最直接的工程哲学就是<strong>在数据调度层永远把算力锁定在模型当前的“最近发展区”（$0 \lt \text{acc} \lt 1$）</strong>：
+            既然 $\text{acc}=0$ 和 $\text{acc}=1$ 的采样组不产生梯度，最直接的工程哲学就是<strong>在数据调度层始终把算力锁定在模型当前的“最近发展区”（$0 \lt \text{acc} \lt 1$）</strong>：
           </p>
           <ul>
             <li>
               <strong>Dynamic Sampling（动态过滤补采）[DAPO, 2025]：</strong>在 Rollout 阶段实时剔除全对与全错的零方差组，异步补采新题直至填满有效梯度批次。虽然单步采样量增加，但收敛所需的参数更新步数减少一半以上。
             </li>
             <li>
-              <strong>自适应前沿课程 [AdaRFT, 2025 / Kimi k1.5]：</strong>为题库维护在线滑动通过率估计，优先采样通过率落在 $[0.15, 0.75]$ 甜点区的题目。随着模型在中等难度题上习得底层推理算子，原本 $\text{acc}=0$ 的高难题在训练中后期会自动跨过破冰阈值转化为非零方差样本。
+              <strong>自适应前沿课程 [AdaRFT, 2025 / Kimi k1.5]：</strong>为题库维护在线滑动通过率估计，优先采样通过率落在 $[0.15, 0.75]$ 有效梯度区间的题目。随着模型在中等难度题上习得底层推理算子，原本 $\text{acc}=0$ 的高难题在训练中后期会自动跨过破冰阈值转化为非零方差样本。
             </li>
             <li>
               <strong>难度自适应采样预算 [DARS, 2025/2026]：</strong>打破“每道题固定采 $G=8$ 或 $16$ 条”的均分惯例——对高通过率简单题缩减至 $G=4$，将省下的推理预算集中倾斜给极难边界题（动态扩容至 $G=64 \sim 256$），将难题撞出首条正样本的概率提升一个数量级。
@@ -1443,7 +1506,7 @@ def rlvr_policy_loss(
         <!-- ROUTE 3 -->
         <div class="route-card" id="route-3">
           <div class="route-card-head">
-            <h3>路线 3：直接榨取“全错零方差样本”与群体 <code>Pass@k</code> 目标优化</h3>
+            <h3>路线 3：零方差负样本挖掘与 <code>Pass@k</code> 优化</h3>
             <span class="pill pill-front">2025–2026 算法创新最密集区</span>
           </div>
           <p>
@@ -1484,12 +1547,12 @@ def rlvr_policy_loss(
 
       <!-- SECTION 3: DEEP DIVE ON WEAK MODEL + HINT DECONTAMINATION + TRAJECTORY REWRITING -->
       <section id="sec-weak-hint">
-        <h2><span class="sec-num">03</span>专题深潜：跨能力断层下的弱模型解难题、Hint 去污染与轨迹改写</h2>
+        <h2><span class="sec-num">03</span>弱模型跨断层去污染与轨迹修复</h2>
         <p class="section-lead">
-          当学生模型参数量较小（如 1.5B–8B）或面对全新专业领域时，会遭遇<strong>绝对能力断层（<code>Pass@1024 = 0</code>）</strong>——此时前四条原生 RL 路线因基座先验中根本不存在正确回路而集体失灵，必须引入特权引导（路线 5）。核心挑战随之变为：<strong>如何借助外力拿到正样本轨迹，同时彻底避免 Hint 对后续轨迹的分布污染？</strong>
+          当学生模型参数量较小（如 1.5B–8B）或面对全新专业领域时，会遭遇<strong>绝对能力断层（<code>Pass@1024 = 0</code>）</strong>——此时前四条原生 RL 路线因基座先验中不存在可达回路而失灵，必须引入特权引导（路线 5）。核心问题在于借助外力获取正样本轨迹的同时，消除 Hint 对后续轨迹的分布污染。
         </p>
 
-        <h3>3.1 采样层级光谱：从纯 Test-Time Scaling 到特权信息介入</h3>
+        <h3>3.1 从测试期扩展到特权信息介入</h3>
         <p>
           按对学生原始分布 $\pi_\theta(y \mid x)$ 的侵入程度从零到高排列，弱模型获取难题正样本轨迹共有两道防线：
         </p>
@@ -1505,12 +1568,15 @@ def rlvr_policy_loss(
         </ol>
 
         <div class="callout warning">
-          <div class="callout-title">致命机制剖析：为什么 Prompt 塞入 Hint 会严重污染整条后续轨迹？</div>
+          <div class="callout-title">深层机制剖析：Prompt 内置 Hint 对后续轨迹的双层因果污染</div>
           <p style="margin-bottom: 8px;">
             <strong>第一层：显式文本泄漏（表层污染，易正则清洗）</strong>——推理链中出现“根据提示可知…”、“既然已知最终答案等于 42，我们验证一下…”等字眼。
           </p>
+          <p style="margin-bottom: 8px;">
+            <strong>第二层：隐式因果污染（深层流形偏移，正则清洗完全无效）</strong>——只要 $h$ 驻留在 System/User Prompt 的 KV Cache 中，自回归生成的<strong>每一个后续 token 都会通过 Self-Attention 持续访问特权终点信息</strong>。
+          </p>
           <p style="margin-bottom: 0;">
-            <strong>第二层：隐式因果污染（深层流形偏移，正则清洗完全无效）</strong>——只要 $h$ 驻留在 System/User Prompt 的 KV Cache 中，自回归生成的<strong>每一个后续 token 都在通过 Cross/Self-Attention 持续偷看终点</strong>。这会导致两种病理特征：<strong>① 神谕式无动机跳步（Unmotivated Oracle Leaps）</strong>：模型开局第一步就精准构造出极冷门的辅助函数或命令，跳过了无提示时本该经历的试探与排除，该步在真实测试策略下的条件概率 $\pi_\theta(y_t \mid x, y_{1:t-1}) \approx 0$；<strong>② 逆向凑答案（Backward Rationalization）</strong>：因果推导顺序倒置且缺失自然的自我验证与回溯（Hedging &amp; Verification），强行 SFT 会造成高梯度冲击与泛化崩塌。
+            这会诱发两类病理特征：<strong>① 无动机 Oracle 跳步（Unmotivated Oracle Leaps）</strong>：模型第一步便直接构造冷门辅助函数，跳过了无提示时必需的试探与排除，该步在真实测试策略下的条件概率 $\pi_\theta(y_t \mid x, y_{1:t-1}) \approx 0$；<strong>② 逆向迎合终点（Backward Rationalization）</strong>：推导顺序倒置且缺失自然的自我验证与回溯，直接 SFT 会造成严重梯度冲击与泛化退化。
           </p>
         </div>
 
@@ -1543,7 +1609,7 @@ def rlvr_policy_loss(
 
               <!-- Generated Steps polluted by h -->
               <rect x="320" y="54" width="135" height="44" rx="5" fill="#FFFFFF" stroke="#9B2C2C" stroke-width="1.5"/>
-              <text x="387" y="74" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9B2C2C">y₁: 神谕跳步构造</text>
+              <text x="387" y="74" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#9B2C2C">y₁: Oracle 跳步构造</text>
               <text x="387" y="90" text-anchor="middle" font-family="monospace" font-size="9.8" fill="#7D2027">Δ₁ = +9.4 nats!</text>
 
               <rect x="475" y="54" width="135" height="44" rx="5" fill="#FFFFFF" stroke="#9B2C2C" stroke-width="1.5"/>
@@ -1617,9 +1683,9 @@ def rlvr_policy_loss(
           </figcaption>
         </figure>
 
-        <h3>3.2 消除分布偏移与轨迹改写的四大前沿方法体系</h3>
+        <h3>3.2 消除分布偏移与轨迹改写的四大方法</h3>
 
-        <h4>方法 1：结构物理隔离——CoT 前缀锚定与逆向课程（R3 / BREAD / Prefix-RFT）</h4>
+        <h4>方法 1：前缀物理截断与逆向退火（R3 / BREAD / Prefix-RFT）</h4>
         <p>
           不要在 User/System Prompt 中夹带任何提示。先利用专家轨迹或带提示采样截取出跨过卡点的最短思考前缀 $y_{1:k}$，随后<strong>在完全不含 $h$ 的干净原题上下文 $(x, y_{1:k})$ 上交由学生盲测续写</strong> $y_{k+1:T} \sim \pi_\theta(\cdot \mid x, y_{1:k})$。
         </p>
@@ -1628,7 +1694,7 @@ def rlvr_policy_loss(
           <li><strong>R3 &amp; Prefix-RFT (arXiv:2507.01679)：</strong>对前缀部分做 Loss Masking 或混合加权，并采用余弦/成功率驱动的<strong>逆向退火调度</strong>（前缀比例 $80\% \to 50\% \to 20\% \to 0\%$），平滑撤掉辅助轮。</li>
         </ul>
 
-        <h4>方法 2：局部轨迹改写与路径重入（Trajectory Rewriting &amp; Focused Path Re-Entry）</h4>
+        <h4>方法 2：错误边界局部改写与路径重入（ROSD / CoTrek）</h4>
         <p>
           针对已经通过 Hint 或 Teacher 获得的正确轨迹，2025–2026 年的“轨迹改写”已经淘汰了粗糙的“全文同义词润色”，进化为<strong>基于概率断层与错误边界的精准外科手术式改写</strong>：
         </p>
@@ -1649,22 +1715,180 @@ def rlvr_policy_loss(
         </div>
 
         <p>
-          $\Delta_t$ 出现尖峰的位置即为“没看答案绝不可能直接想到”的神谕跳步点。工程上通过两步将其改写为同分布轨迹：① <strong>局部搭桥</strong>：挖掉尖峰跳步 $A \to B$，让学生在局部多采样下补全“启发式试探与动机推导”把概率断层铺平；② <strong>失败轨迹拼接</strong>：将学生无提示时的真实常规失败尝试接在前面，插入自然反思过渡词（<code>"Wait, the direct expansion hits a dead end because..., let's instead check modulo invariants..."</code>）后再接入正确分支，把“天降神谕”改写为“试错后合理转向”。
+          $\Delta_t$ 出现尖峰的位置即为无特权答案时概率趋零的 <strong>Oracle 跳步点</strong>。工程上通过两步将其改写为同分布轨迹：① <strong>局部搭桥</strong>：挖掉尖峰跳步 $A \to B$，让学生在局部多采样下补全启发式试探与动机推导，填平条件概率断层。
         </p>
-
-        <h4>方法 3：元提示脚手架与梯度退火投影（Scaf-GRPO / HINT / HATCH）</h4>
         <p>
-          当没有同风格前缀、必须在题干侧加提示时：<strong>Scaf-GRPO (arXiv:2510.19807)</strong> 与 <strong>HINT (arXiv:2510.09388, ACL Findings)</strong> 严格禁止泄露具体算式或答案，仅按层级提供抽象的<strong>元认知脚手架（Meta-Hints，如“考虑奇偶不变量”）</strong>，并用<strong>训练亲和度（Training Affinity）</strong>监控提示与内生策略的兼容性；<strong>HATCH (2026)</strong> 则在在线训练中动态衰减带提示样本权重，同时通过<strong>梯度投影（Gradient Projection）</strong>剥离与无提示自主推理相冲突的梯度分量。
+          ② <strong>失败轨迹拼接</strong>：将学生无提示时的真实失败尝试接在前端，插入自然反思过渡句（<code>"Wait, the direct expansion hits a dead end because..., let's instead check modulo invariants..."</code>）后再接入正确分支，把“无铺垫的 Oracle 结论”改写为“试错受阻后的合理转向”。
         </p>
 
-        <h4>方法 4：混合策略重要性塑形与同策略蒸馏（LUFFY / Qwen3 OPD / TrOPD）</h4>
+        <h4>方法 3：元认知脚手架与梯度投影（Scaf-GRPO / HINT / HATCH）</h4>
+        <p>
+          当缺乏同风格前缀、必须在题干侧注入提示时，<strong>Scaf-GRPO (arXiv:2510.19807)</strong> 与 <strong>HINT (arXiv:2510.09388, ACL Findings)</strong> 严格禁止泄露具体算式或答案，仅按层级提供抽象的<strong>元认知脚手架（Meta-Hints，如“考虑奇偶不变量”）</strong>，并用<strong>训练亲和度（Training Affinity）</strong>监控提示与内生策略的兼容性。
+        </p>
+        <p>
+          在此基础上，<strong>HATCH (2026)</strong> 在在线训练中动态衰减带提示样本权重，并通过<strong>梯度投影（Gradient Projection）</strong>剥离与无提示自主推理相冲突的梯度分量。
+        </p>
+
+        <h4>方法 4：混合策略重要性塑形与同策略蒸馏（LUFFY / OPD）</h4>
         <p>
           不做离线文本改写，直接从优化目标层面消除分布失配：
         </p>
         <ul>
-          <li><strong>LUFFY (arXiv:2504.14945)：</strong>将外部正确轨迹作为 Off-Policy 样本混入全错 GRPO 组，用正则化重要性比率 $w_t = \frac{\rho_t}{\rho_t + \gamma}$ 自动压制学生在无提示下概率趋零的神谕词梯度（见 Artifact 01）。</li>
+          <li><strong>LUFFY (arXiv:2504.14945)：</strong>将外部正确轨迹作为 Off-Policy 样本混入全错 GRPO 组，用正则化重要性比率 $w_t = \frac{\rho_t}{\rho_t + \gamma}$ 自动压制学生在无提示下概率趋零的 Oracle 词元梯度（见 Artifact 01）。</li>
           <li><strong>On-Policy Distillation (OPD) [Qwen3 / Thinking Machines Lab] 与 TOPD/TrOPD (2026)：</strong>由学生全程无提示 On-Policy 采样前缀，强 Teacher 在学生的真实状态上提供逐 token 逆向 KL 纠偏。<strong>TOPD / TrOPD</strong> 进一步剔除“仅表面措辞不同”的伪高损 token，严格在信任域与真实逻辑分叉点施加蒸馏。</li>
         </ul>
+
+        <!-- FIGURE 4 + INTERACTIVE 5-STAGE DECONTAMINATION SOP -->
+        <h3>3.3 弱模型轨迹去污染合成五步工程 SOP</h3>
+        <figure class="diagram-card" id="fig-synth-sop">
+          <div class="svg-wrap" tabindex="0" role="region" aria-label="弱模型轨迹合成与 Oracle 去污染五步验收 SOP 泳道图">
+            <svg viewBox="0 0 940 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="从零特权初筛、前缀截断续写、前向测 Δ_t 检测 Oracle 跳步、局部搭桥修复到重要性加权入库的完整 SOP">
+              <defs>
+                <marker id="s4-ink" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#374151"/>
+                </marker>
+                <marker id="s4-red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#9B2C2C"/>
+                </marker>
+                <marker id="s4-green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#1B6547"/>
+                </marker>
+              </defs>
+
+              <rect x="8" y="8" width="924" height="142" rx="8" fill="#EFF7F9" stroke="#B3D7E0"/>
+              <rect x="8" y="160" width="924" height="162" rx="8" fill="#EEF8F3" stroke="#B2DCC8"/>
+              <text x="24" y="30" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E5A6D">泳道 I：最小干预轨迹采集层（优先无特权采样，断层题物理清空 Prompt Hint）</text>
+              <text x="24" y="182" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#1B6547">泳道 II：Oracle 泄漏量化检测与同分布收敛层（Δ_t 惊喜度门控 + 搭桥返修）</text>
+
+              <g fill="none" stroke="#374151" stroke-width="1.6" marker-end="url(#s4-ink)">
+                <path d="M 224 82 H 284"/>
+                <path d="M 404 118 V 204"/>
+              </g>
+              <path d="M 124 118 V 240 H 716" fill="none" stroke="#1B6547" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#s4-green)"/>
+              <path d="M 524 240 H 552" fill="none" stroke="#9B2C2C" stroke-width="1.6" marker-end="url(#s4-red)"/>
+              <path d="M 632 204 V 134 H 472 V 204" fill="none" stroke="#9B2C2C" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#s4-red)"/>
+              <path d="M 404 276 V 302 H 816 V 278" fill="none" stroke="#1B6547" stroke-width="1.6" marker-end="url(#s4-green)"/>
+
+              <!-- Stage 1 -->
+              <rect id="exp-st-0" class="sop-active" x="24" y="46" width="200" height="72" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="124" y="72" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#181A1F">01　零特权 TTS 初筛</text>
+              <text x="124" y="92" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#454A54">大预算采样 + 真实报错自修</text>
+              <text x="124" y="108" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#0E5A6D">Pass&gt;0 直接免清洗入库</text>
+
+              <text x="254" y="74" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#9B2C2C" class="halo">全错题</text>
+              <text x="184" y="142" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#1B6547" class="halo">天然同分布直通</text>
+
+              <!-- Stage 2 -->
+              <rect id="exp-st-1" x="286" y="46" width="238" height="72" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="405" y="72" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#181A1F">02　前缀隔离 / 错误句定位</text>
+              <text x="405" y="92" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#454A54">清空 Prompt h · 截短锚点续写</text>
+              <text x="405" y="108" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#0E5A6D">BREAD / Prefix-RFT / ROSD</text>
+
+              <!-- Info Callout Top Right -->
+              <rect x="554" y="46" width="360" height="72" rx="6" fill="#FFFFFF" stroke="#B3D7E0" stroke-dasharray="4,2"/>
+              <text x="734" y="71" text-anchor="middle" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#0E5A6D">物理红线：严禁将含答案 Prompt 产出的全文直接 SFT</text>
+              <text x="734" y="91" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#454A54">即使正则删去“由提示知”，注意力泄漏仍残留高 Δ_t 断层</text>
+              <text x="734" y="107" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#6E7480">必须经泳道 II 量化检验条件概率连续性</text>
+
+              <!-- Stage 3 -->
+              <rect id="exp-st-2" x="286" y="206" width="238" height="70" rx="6" fill="#FFFFFF" stroke="#1B6547" stroke-width="1.6"/>
+              <text x="405" y="232" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1B6547">03　无提示前向测 Δ_t</text>
+              <text x="405" y="251" text-anchor="middle" font-family="monospace" font-size="10" fill="#181A1F">Δ_t = log π(y_t|x,h) − log π(y_t|x)</text>
+              <text x="405" y="267" text-anchor="middle" font-family="sans-serif" font-size="9.8" fill="#454A54">扫描 Oracle 跳步尖峰 (Δ_t &gt; τ)</text>
+
+              <!-- Stage 4 (Repair Loop) -->
+              <rect id="exp-st-3" x="554" y="206" width="154" height="70" rx="6" fill="#FDF2F2" stroke="#9B2C2C" stroke-width="1.6"/>
+              <text x="631" y="232" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#9B2C2C">04　局部搭桥返修</text>
+              <text x="631" y="251" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#7D2027">拼接失败前缀+动机推导</text>
+              <text x="631" y="267" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#9B2C2C">CoTrek 改写后复验</text>
+              <text x="554" y="196" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="700" fill="#9B2C2C" class="halo">检出 Δ_t &gt; τ 尖峰</text>
+
+              <!-- Stage 5 -->
+              <rect id="exp-st-4" x="718" y="206" width="196" height="70" rx="6" fill="#FFFFFF" stroke="#1B6547" stroke-width="1.8"/>
+              <text x="816" y="232" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1B6547">05　加权训练与退火</text>
+              <text x="816" y="251" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#181A1F">LUFFY IS 降权 / 在线 OPD</text>
+              <text x="816" y="267" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#1B6547">前缀 k→0 无提示收敛</text>
+              <text x="606" y="297" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#1B6547" class="halo">全程 Δ_t ≤ τ 达标放行</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 4：弱模型跨断层轨迹合成与 Oracle 去污染五步标准作业流程（SOP）。</strong>绿色虚线为无特权可达样本的免清洗直通道；红色支路与返修环专门拦截并搭桥修复 $\Delta_t &gt; \tau$ 的 Oracle 跳步尖峰，确保最终进入训练池的轨迹全部位于学生模型可内化的概率流形内。
+          </figcaption>
+        </figure>
+
+        <div id="exp-sop-panel">
+          <div class="sop-bar">
+            <strong style="color:var(--ink);">去污染合成五步核查清单（点击阶段联动高亮图 4 节点）</strong>
+            <button class="btn-ghost" id="exp-sop-all" type="button" hidden aria-expanded="false">展开全部 5 个阶段</button>
+          </div>
+          <div class="sop-stages" id="exp-sop-btns" hidden>
+            <button class="sop-btn" type="button" data-idx="0" aria-current="step">
+              <span>STAGE 01</span><b>零特权初筛</b><small>大预算采样分流</small>
+            </button>
+            <button class="sop-btn" type="button" data-idx="1">
+              <span>STAGE 02</span><b>前缀物理隔离</b><small>净空 Prompt Hint</small>
+            </button>
+            <button class="sop-btn" type="button" data-idx="2">
+              <span>STAGE 03</span><b>前向测 Δ_t</b><small>量化 Oracle 跳步</small>
+            </button>
+            <button class="sop-btn" type="button" data-idx="3">
+              <span>STAGE 04</span><b>局部搭桥返修</b><small>铺平概率断层</small>
+            </button>
+            <button class="sop-btn" type="button" data-idx="4">
+              <span>STAGE 05</span><b>加权退火收敛</b><small>撤除辅助轮验证</small>
+            </button>
+          </div>
+
+          <div class="sop-pane" data-exp-pane="0">
+            <h4>Stage 01 · 零特权测试期扩展初筛（Test-Time Scaling Triage）</h4>
+            <p>先用高温度采样与测试环境合法报错（如编译器堆栈）做自修正，尽可能在不引入特权信息的前提下收集同分布正样本。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>学生基座 $\pi_\theta$ 与未解难题集 $x$</dd></div>
+              <div><dt>分流判据</dt><dd>测试 <code>Pass@128</code>；非零题直接走原生 RL（路线 1–4），全零断层题进入 Stage 02</dd></div>
+              <div><dt>产物</dt><dd>天然同分布正样本轨迹 + 真实常规失败前缀库（供后续拼接）</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-pane" data-exp-pane="1">
+            <h4>Stage 02 · 前缀物理截断接力与首个错误句定位</h4>
+            <p>仅借用专家解的最短破局前缀 $y_{1:k}$，在彻底移除 Prompt 提示 $h$ 的干净上下文中让学生自主完成续写。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>全零断层题 $x$ 与参考解 / 强 Teacher 模型</dd></div>
+              <div><dt>强制核查判据</dt><dd>二分搜索学生能接力的最短前缀 $k$（BREAD），或定位学生首个走偏句 $m$（ROSD）</dd></div>
+              <div><dt>产物</dt><dd>不含 Prompt KV 泄漏的半自主通关候选轨迹</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-pane" data-exp-pane="2">
+            <h4>Stage 03 · 无提示单次前向扫描 $\Delta_t$ 惊喜度尖峰</h4>
+            <p>定量检测候选轨迹中是否仍残留“未看答案绝不可能直接想到”的隐式 Oracle 跳步词元。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>候选正确轨迹 $y$，分别在含提示 $(x,h)$ 与纯原题 $x$ 下做单次前向传播</dd></div>
+              <div><dt>量化门控阈值</dt><dd>计算逐词元 $\Delta_t = \log \pi_\theta(y_t|x,h,y_{&lt;t}) - \log \pi_\theta(y_t|x,y_{&lt;t})$，检查是否 $\max_t \Delta_t \le \tau$</dd></div>
+              <div><dt>异常分流</dt><dd>检出 $\Delta_t &gt; \tau$（如 $&gt;2.5\text{ nats}$）的跳步片段强制转入 Stage 04 搭桥返修</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-pane" data-exp-pane="3">
+            <h4>Stage 04 · 失败前缀拼接与局部动机搭桥改写</h4>
+            <p>对高 $\Delta_t$ 断层段做微创外科手术，补全人类与弱模型可理解的试错转向动机，并回到 Stage 03 复测。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>Stage 01 收集的学生原生失败尝试 + Stage 03 标记的跳步位置 $t^*$</dd></div>
+              <div><dt>改写操作</dt><dd>前端接原生受阻尝试，在 $t^*$ 处补写反思过渡与小步试探推导（CoTrek Shared Repair）</dd></div>
+              <div><dt>复验出口</dt><dd>重算无提示 $\Delta_t$，确认尖峰回落至阈值内后放行至 Stage 05</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-pane" data-exp-pane="4">
+            <h4>Stage 05 · 正则化重要性加权与逆向退火收敛</h4>
+            <p>在优化器层对残余低概率词元做软性梯度保护，并随能力增长逐步撤去全部前缀辅助轮。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>通过 $\Delta_t$ 门控的合成轨迹或在线 Teacher Logits</dd></div>
+              <div><dt>训练机制</dt><dd>应用 LUFFY 权重 $w_t = \rho_t/(\rho_t+\gamma)$ 或在线 OPD，并将锚点前缀长度按课程 $k \to 0$ 退火</dd></div>
+              <div><dt>最终验收</dt><dd>纯无提示盲测下同时核验 <code>Pass@1</code> 与 <code>Pass@64</code> 均较基座正向外推</dd></div>
+            </dl>
+          </div>
+        </div>
 
         <!-- CASE STUDY & ARTIFACT 2 -->
         <div class="artifact-box" id="case-study">
@@ -1680,15 +1904,18 @@ def rlvr_policy_loss(
             <p style="margin-bottom: 8px;">
               <strong>问题设定（Setup）：</strong>使用 4B 学生模型求解竞赛级代数数论题：<em>“求满足 $a^2 + b^2 + c^2 = a^2 b^2$ 的所有整数解并证明无其他非零解。”</em> 学生基座无提示独立采样 $G=32$ 次全部陷入暴力展开死循环（<code>Pass@32 = 0</code>）。
             </p>
+            <p style="margin-bottom: 8px;">
+              <strong>对比实验与失效诊断（What Happened &amp; What Went Wrong）：</strong>左栏将标准提示 $h=$ <em>“利用模 4 同余性质分析奇偶性，全解仅 $(0,0,0)$”</em> 放入 Prompt 生成合理化轨迹并隐去显式提示词；前向检测发现第 1 步直接抛出 $\pmod 4$ 检验时出现 <strong>$\Delta_t = +9.42\text{ nats}$ 的极端惊喜度尖峰</strong>——用此类轨迹微调后，模型在无提示新题上学会了盲目乱猜模数却不会验证。
+            </p>
             <p style="margin-bottom: 0;">
-              <strong>对比实验与失效诊断（What Happened &amp; What Went Wrong）：</strong>左栏将标准提示 $h=$ <em>“利用模 4 同余性质分析奇偶性，全解仅 $(0,0,0)$”</em> 放入 Prompt 生成合理化轨迹并隐去显式提示词；前向检测发现第 1 步直接抛出 $\pmod 4$ 检验时出现 <strong>$\Delta_t = +9.42\text{ nats}$ 的极端惊喜度尖峰</strong>——用此类轨迹微调后，模型在无提示新题上学会了盲目乱猜模数却不会验证。右栏采用<strong>保留真实失败前缀 + 反思过渡 + 局部动机搭桥（<code>CoTrek</code> / Search-Stitching）</strong>，全程最大 $\Delta_t$ 降至 $1.54\text{ nats}$，成功内化了“代数展开受阻 → 退回小模数同余试探”的可迁移元策略。
+              右栏采用<strong>保留真实失败前缀 + 反思过渡 + 局部动机搭桥（<code>CoTrek</code> / Search-Stitching）</strong>，全程最大 $\Delta_t$ 降至 $1.54\text{ nats}$，成功内化了“代数展开受阻 → 退回小模数同余试探”的可迁移元策略。
             </p>
           </div>
 
           <div class="trace-compare">
             <div class="trace-pane bad">
               <div class="trace-pane-title">
-                <span style="color: var(--crimson);">❌ Prompt-Hint 污染轨迹 (隐式神谕跳步)</span>
+                <span style="color: var(--crimson);">❌ Prompt-Hint 污染轨迹 (隐式 Oracle 跳步)</span>
                 <span class="delta-tag delta-high">Max Δ_t = 9.42 nats</span>
               </div>
               <div class="trace-step spike">
@@ -1700,7 +1927,7 @@ def rlvr_policy_loss(
               </div>
               <div class="trace-step spike">
                 <strong>[Step 3 · 缺失情况核验]</strong> Checking parity immediately forces a, b, c to all be even, so infinite descent directly gives (0,0,0). <span class="delta-tag delta-high">Δ_t = +5.18</span><br/>
-                <span style="color: #7D2027;">↳ 诊断：因偷看到答案只有 (0,0,0)，跳过了“两奇一偶时 LHS≡2 而 RHS≡1”的逐项排错检验。</span>
+                <span style="color: #7D2027;">↳ 诊断：受特权答案已知仅有 (0,0,0) 影响，跳过了“两奇一偶时 LHS≡2 而 RHS≡1”的逐项排错检验。</span>
               </div>
             </div>
 
@@ -1743,7 +1970,10 @@ def rlvr_policy_loss(
             <button class="filter-btn" data-filter="r4" type="button">路线 4 · 树搜索与稠密奖励</button>
             <button class="filter-btn" data-filter="r5" type="button">路线 5 · 前缀/Off-Policy/OPD</button>
           </div>
-          <input type="search" id="matrix-search" class="search-input" placeholder="检索方法名 / 机制 / 机构..." aria-label="检索文献矩阵" />
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="search" id="matrix-search" class="search-input" placeholder="检索方法名 / 机制 / 机构..." aria-label="检索文献矩阵" />
+            <button class="btn-ghost" id="matrix-reset-btn" type="button">重置</button>
+          </div>
         </div>
 
         <div class="artifact-box" style="margin-top: 8px;">
@@ -1795,7 +2025,7 @@ def rlvr_policy_loss(
                   <td><strong>Clip-Cov / KL-Cov</strong></td>
                   <td>路线 1</td>
                   <td>Shanghai AI Lab / Tsinghua (2025)</td>
-                  <td>理论定位概率与 Logit 变化高正协方差 token 为熵坍缩元凶，仅对其靶向限幅。</td>
+                  <td>理论定位概率与 Logit 变化高正协方差 token 为驱动熵坍缩的主导项，仅对其靶向限幅。</td>
                   <td>否</td>
                   <td>精准维持策略熵，打破性能-熵置换瓶颈</td>
                 </tr>
@@ -1819,7 +2049,7 @@ def rlvr_policy_loss(
                   <td><strong>AdaRFT</strong></td>
                   <td>路线 2</td>
                   <td>arXiv (2025)</td>
-                  <td>基于实时奖励动态调节题目难度分布，始终锁定“跳一跳够得着”的前沿区域。</td>
+                  <td>基于实时奖励动态调节题目难度分布，始终锁定能力边界前沿的有效梯度区间。</td>
                   <td>否</td>
                   <td>渐进解锁早期 <code>acc=0</code> 难题，训练提速 $2\times$</td>
                 </tr>
@@ -1899,7 +2129,7 @@ def rlvr_policy_loss(
                   <td><strong>LUFFY</strong></td>
                   <td>路线 5B</td>
                   <td>arXiv (<code>2504.14945</code>)</td>
-                  <td>向全错组混入一条离策略正确轨迹，用正则化重要性比率自动衰减低概率神谕词梯度。</td>
+                  <td>向全错组混入一条离策略正确轨迹，用正则化重要性比率自动衰减低概率 Oracle 词元梯度。</td>
                   <td><strong>是</strong>（单条外部正确解）</td>
                   <td><strong>打破零方差死锁同时兼顾模仿与内生探索</strong></td>
                 </tr>
@@ -1915,7 +2145,7 @@ def rlvr_policy_loss(
             </table>
           </div>
           <div class="artifact-caption">
-            <strong>文献矩阵总结（Artifact 03）：</strong>纵览 18 项工作可见清晰的边界划分——路线 1–4 完全不依赖外部更强模型，致力于把基座模型自身的探索潜能与过程信度榨干；路线 5 则专门解决弱学生模型的冷启动断层，且所有 2025–2026 新工作均抛弃了静态全轨迹 SFT，统一收敛向“最小干预 + 学生同分布采样 + 退火/重要性修正”。
+            <strong>文献矩阵总结（Artifact 03）：</strong>纵览 18 项工作可见清晰的边界划分——路线 1–4 完全不依赖外部更强模型，致力于充分释放基座模型自身的探索潜能与过程信度；路线 5 则专门解决弱学生模型的冷启动断层，且所有 2025–2026 新工作均抛弃了静态全轨迹 SFT，统一收敛向“最小干预 + 学生同分布采样 + 退火/重要性修正”。
           </div>
         </div>
       </section>
@@ -1939,11 +2169,11 @@ def rlvr_policy_loss(
           </div>
 
           <div class="playbook-card" style="border-top: 4px solid var(--emerald);">
-            <h4>配方 B：训中小尺寸学生模型 / 垂域弱基座（有 Teacher 或标准解）</h4>
+            <h4>配方 B：中小学生模型与垂域弱基座</h4>
             <ul>
               <li><strong>第一优先级（在线算力允许）：</strong>直接上 <strong>同策略蒸馏（Qwen3 OPD）</strong> 或 <strong>混合策略 RL（LUFFY）</strong>——学生自己采样状态，强模型仅在分叉处给逆向 KL 或正则化 IS 引导，算力效率远超小模型硬跑纯 RLVR。</li>
               <li><strong>第二优先级（离线合成冷启动数据）：</strong>严禁把答案塞进 Prompt 直接跑 SFT！改用 <strong>CoT 前缀物理截断续写（BREAD / Prefix-RFT）</strong> 或 <strong>失败前缀 + 反思搭桥局部改写（ROSD / CoTrek）</strong>。</li>
-              <li><strong>入库硬门控：</strong>所有合成轨迹入库前必须测一遍无提示学生下的 $\Delta_t$，过滤或 Mask 掉 $\Delta_t \gt \tau$ 的神谕跳步段，最后接一轮短程无提示 RL 洗净残余偏移。</li>
+              <li><strong>入库硬门控：</strong>所有合成轨迹入库前必须测一遍无提示学生下的 $\Delta_t$，过滤或 Mask 掉 $\Delta_t \gt \tau$ 的 Oracle 跳步段，最后接一轮短程无提示 RL 洗净残余偏移。</li>
             </ul>
           </div>
         </div>
@@ -2071,6 +2301,53 @@ def rlvr_policy_loss(
 
       if (searchInput) {
         searchInput.addEventListener("input", applyMatrixFilter);
+      }
+      const resetMatrixBtn = document.getElementById("matrix-reset-btn");
+      if (resetMatrixBtn) {
+        resetMatrixBtn.addEventListener("click", function () {
+          activeRoute = "all";
+          if (searchInput) searchInput.value = "";
+          filterBtns.forEach(function (b) { b.classList.toggle("active", b.dataset.filter === "all"); });
+          applyMatrixFilter();
+        });
+      }
+
+      // 7. Interactive 5-Stage Decontamination SOP Inspector synced with Figure 4
+      const expBtnsWrap = document.getElementById("exp-sop-btns");
+      const expAllBtn = document.getElementById("exp-sop-all");
+      const expBtns = Array.from(document.querySelectorAll("#exp-sop-btns .sop-btn"));
+      const expPanes = Array.from(document.querySelectorAll("[data-exp-pane]"));
+      let expCur = 0;
+
+      function showExpStage(idx, full) {
+        expCur = idx;
+        expPanes.forEach(function (p, j) { p.hidden = !full && j !== idx; });
+        expBtns.forEach(function (b, j) {
+          if (!full && j === idx) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+          const node = document.getElementById("exp-st-" + j);
+          if (node) node.classList.toggle("sop-active", full || j === idx);
+        });
+        if (expAllBtn) {
+          expAllBtn.setAttribute("aria-expanded", String(full));
+          expAllBtn.textContent = full ? "仅看当前阶段" : "展开全部 5 个阶段";
+        }
+      }
+      if (expBtnsWrap && expAllBtn) {
+        expBtnsWrap.hidden = false;
+        expAllBtn.hidden = false;
+        expBtns.forEach(function (b, j) {
+          b.addEventListener("click", function () { showExpStage(j, false); });
+          const node = document.getElementById("exp-st-" + j);
+          if (node) {
+            node.style.cursor = "pointer";
+            node.addEventListener("click", function () { showExpStage(j, false); });
+          }
+        });
+        expAllBtn.addEventListener("click", function () {
+          showExpStage(expCur, expAllBtn.getAttribute("aria-expanded") === "false");
+        });
+        showExpStage(0, false);
       }
     });
   </script>

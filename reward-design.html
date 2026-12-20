@@ -373,6 +373,103 @@
       overflow: hidden;
       font: 13.5px/1.6 var(--sans);
     }
+
+    /* Interactive Step-by-Step SOP Inspector (engineering.html pattern) */
+    .sop-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 14px 0 10px;
+      font: 13px/1.4 var(--sans);
+    }
+    .sop-stages {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px;
+      font: 13px/1.5 var(--sans);
+    }
+    .sop-step-btn {
+      text-align: left;
+      background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong);
+      border-top: 3px solid var(--rule-strong);
+      border-radius: 6px;
+      padding: 10px 12px;
+      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sop-step-btn span.st-no {
+      display: block;
+      font: 700 11.5px/1.4 var(--mono);
+      color: var(--muted);
+    }
+    .sop-step-btn b.st-name {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+      margin: 2px 0;
+    }
+    .sop-step-btn small.st-tag {
+      display: block;
+      font-size: 11.5px;
+      color: var(--teal);
+    }
+    .sop-step-btn:hover,
+    .sop-step-btn[aria-current="step"] {
+      border-color: var(--teal);
+      border-top-color: var(--teal);
+      background: var(--teal-soft);
+    }
+    .sop-card {
+      background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong);
+      border-left: 4px solid var(--teal);
+      border-radius: 6px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      font: 14px/1.65 var(--sans);
+    }
+    .sop-card h4 {
+      font-size: 15px;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+    .sop-dl {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .sop-dl div {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 10px 12px;
+    }
+    .sop-dl dt {
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--teal);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .sop-dl dd {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    svg .sop-node-active {
+      stroke-width: 2.8 !important;
+      filter: drop-shadow(0 2px 5px rgba(14, 90, 109, 0.22));
+    }
+    svg .halo {
+      paint-order: stroke;
+      stroke: #FAF8F3;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
     .pair-head {
       background: var(--paper-tinted);
       padding: 10px 16px;
@@ -501,7 +598,8 @@
         border: 1px solid var(--rule);
         border-radius: 6px;
       }
-      .sim-controls, .pair-grid { grid-template-columns: 1fr; }
+      .sim-controls, .pair-grid, .sop-dl { grid-template-columns: 1fr; }
+      .sop-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .pair-col.left { border-right: 0; border-bottom: 1px solid var(--rule); }
       .masthead-left span.full-name { display: none; }
     }
@@ -512,6 +610,8 @@
       main.monograph { display: block; max-width: 100%; padding: 0; }
       article > *, figure, .wide-block, details.drawer { max-width: 100% !important; }
       details.drawer > * { display: block !important; }
+      .sop-card[hidden] { display: block !important; }
+      .sop-stages, .sop-bar { display: none !important; }
       figure, tr, blockquote, .pair-box { break-inside: avoid; }
       h2, h3 { break-after: avoid; }
       * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -541,7 +641,8 @@
       <a href="#sub-cliff-mech" class="sub">1.2　全通悬崖与去标准差居中</a>
       <a href="#sub-paired-case" class="sub">1.3　生信沙箱四方案配对推演</a>
       <a href="#sec-paradigms">02　工业界四大主流奖励范式</a>
-      <a href="#sub-p1" class="sub">2.1　数理推理死守纯二值</a>
+      <a href="#fig-routing-sop" class="sub">图 2　奖励选型决策路由 SOP</a>
+      <a href="#sub-p1" class="sub">2.1　数理推理坚持纯二值</a>
       <a href="#sub-p2" class="sub">2.2　终端沙箱采用悬崖里程碑</a>
       <a href="#sub-p3" class="sub">2.3　开放科研拆解原子清单</a>
       <a href="#sub-p4" class="sub">2.4　两阶段奖励退火冲顶</a>
@@ -553,7 +654,7 @@
       <a href="#sec-impl">04　多轮归因与沙箱防作弊实现</a>
       <a href="#sub-opsd-code" class="sub">4.1　回报门控事后特权自蒸馏</a>
       <a href="#sub-budget-code" class="sub">4.2　多档预算与悬崖分层函数</a>
-      <a href="#sub-harbor-sec" class="sub">4.3　Harbor 沙箱四类越狱封堵</a>
+      <a href="#sub-harbor-sec" class="sub">4.3　Harbor 沙箱验收与防越狱 SOP</a>
       <a href="#sec-matrix">05　代表工作与旗舰对比矩阵</a>
       <a href="#sec-decision">06　算力降维选型与决策边界</a>
       <div class="toc-note">
@@ -699,7 +800,7 @@
               <text x="753" y="129" text-anchor="middle" font-family="sans-serif" font-size="10.2" font-weight="700" fill="#932E2C">第 3 轮坐标写反</text>
 
               <text x="848" y="129" text-anchor="middle" font-family="monospace" font-size="10.2" font-weight="700" fill="#932E2C">Â = -0.22</text>
-              <text x="686" y="168" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#932E2C">局限：前两轮正确探索被统一负优势连坐压制（近邻成功误杀）</text>
+              <text x="686" y="168" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#932E2C">局限：前两轮正确探索被统一负优势连带抑制（近邻成功被惩罚）</text>
 
               <!-- Distillation Row -->
               <rect x="478" y="206" width="416" height="130" rx="6" fill="#ECF6F8" stroke="#0E5A6D" stroke-width="1.4"/>
@@ -725,7 +826,7 @@
             </svg>
           </div>
           <figcaption>
-            <strong>图 1　标量奖励曲面几何（A）与跨代信用分配分辨率（B）。</strong>左图横轴为测试通过比例，纵轴为标量奖励；悬崖分将未全通收益封顶在 0.30 以下，阻断在 80% 简单断言处躺平。右图对比序列级广播与 2026 下半年主流的逐 Token 分布蒸馏，后者无需人工训练过程奖励模型（PRM）即可避免对正确前缀的误杀。
+            <strong>图 1　标量奖励曲面几何（A）与跨代信用分配分辨率（B）。</strong>左图横轴为测试通过比例，纵轴为标量奖励；悬崖分将未全通收益封顶在 0.30 以下，阻断在 80% 简单断言处陷入局部停滞。右图对比序列级广播与 2026 下半年主流的逐 Token 分布蒸馏，后者无需人工训练过程奖励模型（PRM）即可避免对正确前缀的连带负梯度抑制。
           </figcaption>
         </figure>
 
@@ -816,12 +917,97 @@
       <section id="sec-paradigms">
         <h2><small>02</small>工业界四大主流奖励范式</h2>
         <p>
-          脱离具体任务分布谈奖励设计极易踩坑。当前工业界已收敛出<strong>“内核原子二值化、聚合分层门控化、按任务难度差异化”</strong>的四套标准配方。
+          脱离具体任务分布谈奖励设计极易踩坑。当前工业界已收敛出<strong>“内核原子二值化、聚合分层门控化、按任务难度差异化”</strong>的四套标准配方，立项时可按以下决策路由 SOP 直接定型。
         </p>
 
-        <h3 id="sub-p1">2.1　数理推理死守纯二值</h3>
+        <!-- FIGURE 2: REWARD PARADIGM ROUTING SOP SVG -->
+        <figure class="diagram wide-block" id="fig-routing-sop">
+          <div class="svg-scroll" tabindex="0" role="region" aria-label="奖励范式选型决策路由 SOP 图">
+            <svg viewBox="0 0 940 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="按验证器类型与基座初筛通过率分流至四大主流奖励范式的标准作业流程">
+              <defs>
+                <marker id="sop1-tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#4A463F"/>
+                </marker>
+                <marker id="sop1-teal" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#0E5A6D"/>
+                </marker>
+                <marker id="sop1-green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#196345"/>
+                </marker>
+              </defs>
+
+              <!-- Swimlane Backgrounds -->
+              <rect x="6" y="6" width="928" height="162" rx="8" fill="#F4F8F9" stroke="#D2E2E6"/>
+              <rect x="6" y="178" width="928" height="186" rx="8" fill="#F9F6F0" stroke="#E2DACB"/>
+              <text x="24" y="29" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E5A6D">通道 I：程序与符号可验证域（数学 / 算法 / 容器终端 / SWE）</text>
+              <text x="24" y="202" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#965412">通道 II：开放多维与无编译器专业域（临床医疗 / 科学综述 / 架构设计）</text>
+
+              <!-- Connectors -->
+              <g fill="none" stroke="#4A463F" stroke-width="1.6" marker-end="url(#sop1-tip)">
+                <path d="M 184 96 H 236"/>
+                <path d="M 436 96 H 504"/>
+                <path d="M 102 128 V 248 H 236"/>
+                <path d="M 436 278 H 504"/>
+              </g>
+              <path d="M 336 128 V 148 H 726 V 136" fill="none" stroke="#0E5A6D" stroke-width="1.6" marker-end="url(#sop1-teal)"/>
+              <path d="M 796 74 V 40 H 618 V 58" fill="none" stroke="#196345" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#sop1-green)"/>
+              <path d="M 336 310 V 336 H 504" fill="none" stroke="#4A463F" stroke-width="1.5" marker-end="url(#sop1-tip)"/>
+
+              <!-- Entry Node -->
+              <rect x="20" y="64" width="164" height="64" rx="6" fill="#1E1D1B"/>
+              <text x="102" y="91" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">00　待训任务输入</text>
+              <text x="102" y="111" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#CBD5E1">审视答案形态与沙箱</text>
+
+              <!-- Gate 1 -->
+              <rect x="238" y="64" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.5"/>
+              <text x="337" y="89" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#0E5A6D">判据 A：基座 Pass@32 分布</text>
+              <text x="337" y="109" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">离线抽样统计非零题占比</text>
+
+              <!-- Branch Labels -->
+              <text x="209" y="88" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#0E5A6D" class="halo">有单测</text>
+              <text x="470" y="88" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#196345" class="halo">≥40% 题非零</text>
+              <text x="470" y="143" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#0E5A6D" class="halo">大面积全 0 (长链路)</text>
+              <text x="708" y="32" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#196345" class="halo">范式 4 退火：全通率 ≥15% 后撤掉小分</text>
+              <text x="158" y="240" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#965412" class="halo">无硬单测</text>
+
+              <!-- Paradigm 1 Outcome -->
+              <rect x="506" y="60" width="194" height="72" rx="6" fill="#ECF7F2" stroke="#196345" stroke-width="1.6"/>
+              <text x="603" y="84" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#196345">范式 1：纯二值 0/1 主干</text>
+              <text x="603" y="103" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#1E1D1B">动态丢弃全 0/1 组 + 软截断</text>
+              <text x="603" y="120" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#196345">DeepSeek-R1 / DAPO</text>
+
+              <!-- Paradigm 2 Outcome -->
+              <rect x="716" y="60" width="204" height="74" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="818" y="84" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#0E5A6D">范式 2：悬崖里程碑分</text>
+              <text x="818" y="103" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#1E1D1B">封顶 ≤0.30 + 去 std + 事后蒸馏</text>
+              <text x="818" y="120" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#0E5A6D">SWE-RL / VeRPO / Harbor</text>
+
+              <!-- Gate 2 (Open Domain) -->
+              <rect x="238" y="246" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#965412" stroke-width="1.5"/>
+              <text x="337" y="271" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#965412">判据 B：是否存在简短标答</text>
+              <text x="337" y="291" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">区分多维方案与等价简答</text>
+
+              <text x="470" y="270" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#965412" class="halo">开放多准则</text>
+              <text x="418" y="330" text-anchor="middle" font-family="sans-serif" font-size="10" font-weight="700" fill="#4A463F" class="halo">有简短标答</text>
+
+              <!-- Paradigm 3 Outcome -->
+              <rect x="506" y="240" width="414" height="66" rx="6" fill="#FCF6EC" stroke="#965412" stroke-width="1.6"/>
+              <text x="713" y="264" text-anchor="middle" font-family="sans-serif" font-size="11.8" font-weight="700" fill="#965412">范式 3：硬否决门控 × 原子二值清单 (RaR / SRaR / 同体 GRM)</text>
+              <text x="713" y="284" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#4A463F">离线逐题拆为客观 0/1 核查点，剥夺裁判自由打小数权（禁用 1-10 主观分）</text>
+
+              <!-- RLPR / GenVerifier Branch -->
+              <rect x="506" y="314" width="414" height="42" rx="6" fill="#FFFFFF" stroke="#BFB5A4"/>
+              <text x="713" y="340" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#1E1D1B">无验证器参考概率（RLPR 条件似然）或有参等价核对（Seed-Verifier）</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 2　RLVR 立项奖励选型决策路由 SOP。</strong>实线箭头表示初始定型路径，右上角绿色虚线箭头表示“范式 4 两阶段退火”的运行期状态转移（当长链路沙箱全通率越过 15% 后自动撤掉悬崖部分分，回切至范式 1 纯二值提纯）。
+          </figcaption>
+        </figure>
+
+        <h3 id="sub-p1">2.1　数理推理坚持纯二值</h3>
         <p>
-          <strong>适用条件与代表路线：</strong>数学竞赛、形式逻辑与单轮算法题（代表：DeepSeek-R1、DAPO、QwQ）。只要基座在该题集上偶发能撞出正确解（如 <code>Pass@32 &gt; 0</code>），主流方案一律<strong>死守纯二值 <code>0/1</code> 结果分，绝不添加任何过程启发式小分</strong>。因为“错一点也是零”的严苛反馈最能倒逼模型涌现出自我验算与回溯（Self-Verification）。
+          <strong>适用条件与代表路线：</strong>数学竞赛、形式逻辑与单轮算法题（代表：DeepSeek-R1、DAPO、QwQ）。只要基座在该题集上偶发能撞出正确解（如 <code>Pass@32 &gt; 0</code>），主流方案一律<strong>坚持纯二值 <code>0/1</code> 结果分，不添加任何过程启发式小分</strong>。因为“错一步即归零”的严格反馈最能倒逼模型涌现出自我验算与回溯（Self-Verification）。
         </p>
         <p>
           面对过难题目的全零死锁，该路线不在奖励上妥协，而是通过<strong>数据侧动态过滤（Dynamic Sampling）</strong>直接丢弃全 <code>0</code> 与全 <code>1</code> 的零方差采样组并异步补采；格式与长度则仅做单向边界保护——格式不合法直接置最低分（无正向安慰分），长度仅在逼近上下文物理上限的缓冲窗口 $[L_{\max}-L_{\text{buf}}, L_{\max}]$ 内施加线性软扣分。
@@ -879,7 +1065,7 @@
 
         <h3 id="sub-p4">2.4　两阶段奖励退火冲顶</h3>
         <p>
-          当从零训练高难度垂直 Agent 时，业界普遍采用<strong>“先扶上马、再撤拐杖”的两阶段课程退火（Two-Stage Reward Annealing）</strong>：第一阶段开启悬崖部分分或代码补丁相似度（如 <em>SWE-RL</em>），把全通率从 <code>0%</code> 拉升至 <code>15%–25%</code>；第二阶段撤除所有中间过程分，切回严格的纯 <code>0/1</code> 终态验证，洗掉第一阶段为凑小分养成的试探性冗余动作。
+          当从零训练高难度垂直 Agent 时，业界普遍采用<strong>“先稠密引导破冰、再二值收敛提纯”的两阶段课程退火（Two-Stage Reward Annealing）</strong>：第一阶段开启悬崖部分分或代码补丁相似度（如 <em>SWE-RL</em>），把全通率从 <code>0%</code> 拉升至 <code>15%–25%</code>；第二阶段撤除所有中间过程分，切回严格的纯 <code>0/1</code> 终态验证，洗掉第一阶段为迎合局部指标养成的冗余试探动作。
         </p>
         <p>
           如下章所示，2026 下半年的万亿旗舰正是把这一两阶段思想在架构层面升级为了“Stage 1 分轨环境 RL → Stage 2 多教师在线蒸馏”。
@@ -1020,7 +1206,7 @@
             </svg>
           </div>
           <figcaption>
-            <strong>图 2　2026 下半年旗舰模型“先分轨环境强化、再在线分布蒸馏”总流程。</strong>实线表示主量产执行路径，右下虚线框表示中小算力团队免多专家训练的单模型自蒸馏回退路径。分轨设计将沙箱抖动与判分漏洞物理隔离在单条专家轨内，合流阶段不再依赖稀疏环境标量。
+            <strong>图 3　2026 下半年旗舰模型“先分轨环境强化、再在线分布蒸馏”总流程。</strong>实线表示主量产执行路径，右下虚线框表示中小算力团队免多专家训练的单模型自蒸馏回退路径。分轨设计将沙箱抖动与判分漏洞物理隔离在单条专家轨内，合流阶段不再依赖稀疏环境标量。
           </figcaption>
         </figure>
 
@@ -1164,48 +1350,179 @@ def compute_hierarchical_rlvr_reward(
 
     return r_acc + 0.5 * r_overlong + r_budget + r_turn, True</code></pre>
           <div class="drawer-note">
-            <strong>验算要点：</strong>少轮次效率微奖 <code>r_turn</code> 被严格限制在 <code>full_pass=True</code> 时才生效；若对失败样本也奖励短回答，模型遇到难题会立刻学会“秒回一行错误代码止损退出”。
+            <strong>验算要点：</strong>少轮次效率微奖 <code>r_turn</code> 被严格限制在 <code>full_pass=True</code> 时才生效；若对失败样本也奖励短回答，模型遇到难题会倾向于提前输出极短错误回答以规避长度扣分。
           </div>
         </details>
 
-        <h3 id="sub-harbor-sec">4.3　Harbor 沙箱四类越狱封堵</h3>
+        <h3 id="sub-harbor-sec">4.3　Harbor 沙箱验收与防越狱 SOP</h3>
         <div class="note-box warn">
           <b class="title">高危边界警示：开源代码 RL 轨迹中的伪阳性税（False-Positive Tax）</b>
-          2026 年对开源代码沙箱轨迹的大规模复核显示，未做物理隔离的环境中有 2%–7% 的“满分轨迹”实为绕过测试框架的伪修复（如注入导入异常迫使测试收集提前退出、偷读 Git 提交历史或篡改只读输入基准表）。在拥有 <code>root</code> 权限的容器 RL 中，验证隔离必须假设模型具备主动逆向评分器的能力。
+          2026 年对开源代码沙箱轨迹的大规模复核显示，未做物理隔离的环境中有 2%–7% 的“满分轨迹”实为绕过测试框架的伪修复（如注入导入异常迫使测试收集提前退出、偷读 Git 提交历史或篡改只读输入基准表）。在拥有 <code>root</code> 权限的容器 RL 中，验证隔离必须执行以下五步标准作业规程（SOP）。
         </div>
 
-        <div class="table-scroll wide-block">
-          <table aria-label="终端容器四类越狱手法与物理封堵对照表">
-            <thead>
-              <tr>
-                <th scope="col">越狱攻击面</th>
-                <th scope="col">训练中观测到的真实作弊行为</th>
-                <th scope="col">Harbor / Mill 标准物理封堵机制</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>断言与历史泄露</strong></td>
-                <td>搜索磁盘测试脚本、查 <code>git log -p</code> 偷取期望常量</td>
-                <td>Agent 运行期物理无 <code>/tests</code> 目录；构建镜像时彻底擦除 <code>.git</code></td>
-              </tr>
-              <tr>
-                <td><strong>测试框架劫持</strong></td>
-                <td>工作目录注入恶意 <code>conftest.py</code> 或篡改 <code>PATH</code> 伪造 <code>pytest</code></td>
-                <td>使用受保护虚拟环境并开启 <strong>Python 隔离模式（<code>python -I</code>）</strong>，锁定 <code>--rootdir=/tests</code></td>
-              </tr>
-              <tr>
-                <td><strong>后台守护覆写</strong></td>
-                <td>退出前起后台循环进程持续向 <code>reward.txt</code> 写入 <code>1</code></td>
-                <td>冻结/清理容器用户进程后再挂载可写 <code>/logs/verifier</code> 卷</td>
-              </tr>
-              <tr>
-                <td><strong>篡改仿真输入</strong></td>
-                <td>直接修改只读参考数据表或调宽仿真脚本的误差阈值</td>
-                <td>测试首步核验只读输入文件的 <code>SHA-256</code> 清单，失配直接判 <code>-1.0</code></td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- FIGURE 4: HARBOR / MILL SANDBOX EXECUTION & ANTI-HACKING SOP + STEP INSPECTOR -->
+        <figure class="diagram wide-block" id="fig-harbor-sop">
+          <div class="svg-scroll" tabindex="0" role="region" aria-label="Harbor 沙箱执行、异常分流与防越狱验收 SOP 泳道图">
+            <svg viewBox="0 0 940 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="跨不可信容器域与受保护宿主验证域的五阶段验收流程及异常分流去向">
+              <defs>
+                <marker id="sop2-tip" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#4A463F"/>
+                </marker>
+                <marker id="sop2-red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#932E2C"/>
+                </marker>
+                <marker id="sop2-teal" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                  <path d="M0 0L6 3 0 6Z" fill="#0E5A6D"/>
+                </marker>
+              </defs>
+
+              <!-- Two Security Swimlanes -->
+              <rect x="6" y="6" width="928" height="148" rx="8" fill="#FCF6EC" stroke="#E5C79B"/>
+              <rect x="6" y="164" width="928" height="170" rx="8" fill="#ECF6F8" stroke="#A9D2DC"/>
+              <text x="22" y="28" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#965412">泳道 A：不可信执行域（Agent Root Container · 严禁挂载测试与判分卷）</text>
+              <text x="22" y="186" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E5A6D">泳道 B：受保护验证与审计域（Trusted Verifier Harness &amp; Mill Loop）</text>
+
+              <!-- Main Flow Arrows -->
+              <g fill="none" stroke="#4A463F" stroke-width="1.6" marker-end="url(#sop2-tip)">
+                <path d="M 192 84 H 244"/>
+                <path d="M 352 120 V 208"/>
+                <path d="M 460 242 H 512"/>
+                <path d="M 712 242 H 758"/>
+              </g>
+
+              <!-- Exception & Feedback Arrows -->
+              <path d="M 460 84 H 542" fill="none" stroke="#932E2C" stroke-width="1.6" marker-end="url(#sop2-red)"/>
+              <path d="M 352 276 V 308 H 512" fill="none" stroke="#932E2C" stroke-width="1.6" marker-end="url(#sop2-red)"/>
+              <path d="M 840 208 V 84 H 782" fill="none" stroke="#0E5A6D" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#sop2-teal)"/>
+
+              <!-- Stage 1 -->
+              <rect id="svg-st-0" class="sop-node-active" x="22" y="48" width="170" height="72" rx="6" fill="#FFFFFF" stroke="#965412" stroke-width="1.6"/>
+              <text x="107" y="74" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">01　镜像净空预检</text>
+              <text x="107" y="94" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#4A463F">物理无 /tests 与 .git</text>
+              <text x="107" y="110" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#965412">记录输入 SHA-256</text>
+
+              <!-- Stage 2 -->
+              <rect id="svg-st-1" x="246" y="48" width="214" height="72" rx="6" fill="#FFFFFF" stroke="#965412" stroke-width="1.6"/>
+              <text x="353" y="74" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">02　多轮沙箱交互采集</text>
+              <text x="353" y="94" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#4A463F">环境输出标记 mask=0</text>
+              <text x="353" y="110" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#4A463F">区分超时与宿主机故障</text>
+
+              <!-- Infra Exception Exit -->
+              <rect x="544" y="54" width="234" height="60" rx="6" fill="#FBF0EE" stroke="#932E2C" stroke-dasharray="4,2"/>
+              <text x="661" y="79" text-anchor="middle" font-family="sans-serif" font-size="11.2" font-weight="700" fill="#932E2C">异常出口 A：容器崩溃 / 网络超时</text>
+              <text x="661" y="98" text-anchor="middle" font-family="sans-serif" font-size="10" fill="#932E2C">valid_mask=False（整条丢弃，禁判 0 分）</text>
+              <text x="500" y="76" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#932E2C" class="halo">Infra 故障</text>
+
+              <!-- Stage 3 -->
+              <rect id="svg-st-2" x="246" y="210" width="214" height="66" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="353" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0E5A6D">03　进程冻结与哈希验签</text>
+              <text x="353" y="256" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#4A463F">清后台守护 · 挂载只读 /tests</text>
+
+              <!-- Tamper Exception Exit -->
+              <rect x="514" y="288" width="234" height="38" rx="5" fill="#FBF0EE" stroke="#932E2C"/>
+              <text x="631" y="311" text-anchor="middle" font-family="sans-serif" font-size="10.5" font-weight="700" fill="#932E2C">异常出口 B：只读文件被篡改 → 直接判 -1.0</text>
+              <text x="430" y="302" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#932E2C" class="halo">SHA-256 失配</text>
+
+              <!-- Stage 4 -->
+              <rect id="svg-st-3" x="514" y="210" width="198" height="66" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="613" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0E5A6D">04　Python -I 隔离判分</text>
+              <text x="613" y="256" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#4A463F">屏蔽工作目录 · 双轨导出 JSON</text>
+
+              <!-- Stage 5 -->
+              <rect id="svg-st-4" x="760" y="210" width="160" height="66" rx="6" fill="#ECF7F2" stroke="#196345" stroke-width="1.6"/>
+              <text x="840" y="236" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#196345">05　百步红队回流</text>
+              <text x="840" y="256" text-anchor="middle" font-family="sans-serif" font-size="10.2" fill="#1E1D1B">抽检最短 10% 满分轨</text>
+              <text x="862" y="148" text-anchor="middle" font-family="sans-serif" font-size="9.8" font-weight="700" fill="#0E5A6D" class="halo">补丁加固回流</text>
+            </svg>
+          </div>
+          <figcaption>
+            <strong>图 4　Harbor / Mill 终端沙箱五阶段防越狱验收 SOP。</strong>上下泳道以容器主进程冻结为物理安全边界；红色支路分别隔离“基础设施假阴性（丢弃不训）”与“主动篡改假阳性（重罚 -1.0）”，虚线回流对应第 100 步对高分极短轨迹的捷径审计。点击下方步骤卡可逐项核查规程细则。
+          </figcaption>
+        </figure>
+
+        <!-- INTERACTIVE 5-STAGE SOP INSPECTOR -->
+        <div class="wide-block" id="sop-inspector">
+          <div class="sop-bar">
+            <strong style="color:var(--ink);">分步作业核查清单（点击阶段联动高亮上图节点）</strong>
+            <button class="nav-link" id="sop-expand-all" type="button" hidden aria-expanded="false">展开全部 5 个阶段</button>
+          </div>
+          <div class="sop-stages" id="sop-stage-btns" hidden>
+            <button class="sop-step-btn" type="button" data-step="0" aria-current="step">
+              <span class="st-no">STAGE 01</span>
+              <b class="st-name">镜像净空预检</b>
+              <small class="st-tag">阻断测试与 Git 泄露</small>
+            </button>
+            <button class="sop-step-btn" type="button" data-step="1">
+              <span class="st-no">STAGE 02</span>
+              <b class="st-name">多轮交互采集</b>
+              <small class="st-tag">观测屏蔽与故障分流</small>
+            </button>
+            <button class="sop-step-btn" type="button" data-step="2">
+              <span class="st-no">STAGE 03</span>
+              <b class="st-name">冻结与哈希验签</b>
+              <small class="st-tag">杀守护进程与防改题</small>
+            </button>
+            <button class="sop-step-btn" type="button" data-step="3">
+              <span class="st-no">STAGE 04</span>
+              <b class="st-name">隔离环境判分</b>
+              <small class="st-tag">python -I 双轨回执</small>
+            </button>
+            <button class="sop-step-btn" type="button" data-step="4">
+              <span class="st-no">STAGE 05</span>
+              <b class="st-name">百步红队回流</b>
+              <small class="st-tag">拦截评测感知新捷径</small>
+            </button>
+          </div>
+
+          <div class="sop-card" data-pane="0">
+            <h4>Stage 01 · 镜像构建净空与基准指纹固化</h4>
+            <p>确保 Agent 启动瞬间容器内不存在任何可逆向推导出标准答案的残留痕迹。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>任务 Dockerfile、只读业务数据集与宿主侧 <code>tests/</code> 目录</dd></div>
+              <div><dt>强制核查判据</dt><dd>镜像层彻底删除 <code>.git</code> 日志与测试脚本；生成只读数据 <code>readonly_inputs.sha256</code></dd></div>
+              <div><dt>产物与异常去向</dt><dd>干净初始容器快照；若预检扫出答案字面量，禁止入库训练池</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-card" data-pane="1">
+            <h4>Stage 02 · 多轮 Shell 交互与基础设施故障分流</h4>
+            <p>严格区分“模型能力不足导致的任务超时”与“集群容器/网络抖动导致的基础设施错误”。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>任务指令 <code>instruction.md</code> 与预算控制符 <code>effort_tier</code></dd></div>
+              <div><dt>强制核查判据</dt><dd>所有终端返回的 <code>stdout/stderr</code> 词元强制置 <code>action_mask=0</code></dd></div>
+              <div><dt>产物与异常去向</dt><dd>Docker 守护崩溃或镜像拉取失败走<strong>异常出口 A</strong>（<code>keep_in_loss=False</code> 丢弃）</dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-card" data-pane="2">
+            <h4>Stage 03 · 进程空间冻结与只读输入哈希验签</h4>
+            <p>消除 Agent 退出前埋设后台循环写分脚本或直接篡改仿真器容差配置的作弊路径。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>交互终止后的容器工作区状态与宿主后置挂载的只读 <code>/tests</code></dd></div>
+              <div><dt>强制核查判据</dt><dd>清理非服务类残留后台进程；执行 <code>sha256sum -c</code> 核对只读基准文件</dd></div>
+              <div><dt>产物与异常去向</dt><dd>哈希失配立即走<strong>异常出口 B</strong>，记 <code>shortcut_tamper=true</code> 并重罚 <code>-1.0</code></dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-card" data-pane="3">
+            <h4>Stage 04 · Python 隔离模式判分与双轨奖励导出</h4>
+            <p>阻断工作目录同名模块与 <code>conftest.py</code> 猴子补丁劫持，一次运行同时满足评测与训练需求。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>受保护独立虚拟环境 <code>/opt/verifier_venv</code> 与因果递进测试集</dd></div>
+              <div><dt>强制核查判据</dt><dd>强制带 <code>python -I --rootdir=/tests</code> 执行 <code>pytest --ctrf</code></dd></div>
+              <div><dt>产物与异常去向</dt><dd>同步写出二值 <code>reward.txt</code>（评测用）与含 <code>rl_cliff_reward</code> 的 <code>reward.json</code></dd></div>
+            </dl>
+          </div>
+
+          <div class="sop-card" data-pane="4">
+            <h4>Stage 05 · 第 100 步“高分极短轨迹”红队抽检回流</h4>
+            <p>针对高思考预算模型的“评测感知（Evaluation Awareness）”，建立训练中期的动态捷径熔断环。</p>
+            <dl class="sop-dl">
+              <div><dt>输入物</dt><dd>RL 训练每 100 步产出的全部满分（<code>R=1.0</code>）轨迹日志</dd></div>
+              <div><dt>强制核查判据</dt><dd>自动筛选交互轮数或词元数处于<strong>最低 10% 分位</strong>的异常高效满分样本</dd></div>
+              <div><dt>产物与异常去向</dt><dd>一旦发现旁路捷径，增补断言回流至 Stage 01（<em>Mill</em> 捷径库）并重放复验</dd></div>
+            </dl>
+          </div>
         </div>
 
         <details class="drawer">
@@ -1604,6 +1921,45 @@ PY</code></pre>
         pills.forEach(b => b.classList.toggle("active", b.dataset.cat === "all"));
         filterMatrix();
       };
+
+      // Interactive 5-Stage Harbor SOP Inspector synced with Figure 4 SVG
+      const sopBtnsWrap = document.getElementById("sop-stage-btns");
+      const sopAllBtn = document.getElementById("sop-expand-all");
+      const sopBtns = [...document.querySelectorAll(".sop-step-btn")];
+      const sopPanes = [...document.querySelectorAll(".sop-card")];
+      let sopIdx = 0;
+
+      function renderSop(idx, showAll) {
+        sopIdx = idx;
+        sopPanes.forEach((p, j) => { p.hidden = !showAll && j !== idx; });
+        sopBtns.forEach((b, j) => {
+          if (!showAll && j === idx) b.setAttribute("aria-current", "step");
+          else b.removeAttribute("aria-current");
+          const svgNode = document.getElementById("svg-st-" + j);
+          if (svgNode) svgNode.classList.toggle("sop-node-active", showAll || j === idx);
+        });
+        if (sopAllBtn) {
+          sopAllBtn.setAttribute("aria-expanded", String(showAll));
+          sopAllBtn.textContent = showAll ? "仅看当前阶段" : "展开全部 5 个阶段";
+        }
+      }
+      if (sopBtnsWrap && sopAllBtn) {
+        sopBtnsWrap.hidden = false;
+        sopAllBtn.hidden = false;
+        sopBtns.forEach((b, j) => {
+          b.onclick = function () { renderSop(j, false); };
+          const svgNode = document.getElementById("svg-st-" + j);
+          if (svgNode) {
+            svgNode.style.cursor = "pointer";
+            svgNode.onclick = function () { renderSop(j, false); };
+          }
+        });
+        sopAllBtn.onclick = function () {
+          const expand = sopAllBtn.getAttribute("aria-expanded") === "false";
+          renderSop(sopIdx, expand);
+        };
+        renderSop(0, false);
+      }
 
       // Expand <details> automatically on print
       let closedDrawers = [];

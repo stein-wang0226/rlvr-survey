@@ -275,69 +275,86 @@
     </header>
 
     <section aria-labelledby="sec-map">
-      <h2 id="sec-map">上下篇全链路依赖总图</h2>
+      <h2 id="sec-map">端到端 RLVR 研发实施 SOP 总图</h2>
       <figure class="map-card">
-        <div class="svg-scroll">
-          <svg viewBox="0 0 960 228" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RLVR 上下篇逻辑衔接总图">
+        <div class="svg-scroll" tabindex="0" role="region" aria-label="端到端 RLVR 研发五步 SOP 与上下篇映射图">
+          <svg viewBox="0 0 960 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="从基线 Pass@k 诊断到破冰轨迹合成、奖励与防越狱构建、在线蒸馏归因及百步红队回流的完整 SOP">
             <defs>
-              <marker id="p-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4A463F"/>
+              <marker id="p-arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                <path d="M0 0L6 3 0 6Z" fill="#4A463F"/>
+              </marker>
+              <marker id="p-teal" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+                <path d="M0 0L6 3 0 6Z" fill="#0E5A6D"/>
               </marker>
             </defs>
 
-            <!-- Volume 1 Zone -->
-            <rect x="12" y="14" width="448" height="200" rx="10" fill="#FBF0EE" stroke="#E4B4B0" stroke-width="1.4" stroke-dasharray="5,4"/>
-            <text x="28" y="38" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#932E2C">上篇（exploration.html）：探索破冰与无污染轨迹合成</text>
+            <!-- Swimlanes -->
+            <rect x="8" y="8" width="944" height="132" rx="8" fill="#FBF0EE" stroke="#E4B4B0"/>
+            <rect x="8" y="150" width="944" height="128" rx="8" fill="#ECF6F8" stroke="#A9D2DC"/>
+            <text x="24" y="29" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#932E2C">阶段 I–II · 样本可达性与破冰层（点击节点直达《上篇：探索与轨迹合成》）</text>
+            <text x="24" y="171" font-family="sans-serif" font-size="11.5" font-weight="700" fill="#0E5A6D">阶段 III–V · 奖励保真、细粒度归因与合流层（点击节点直达《下篇：奖励与 2026 H2 归因》）</text>
 
+            <!-- Arrows -->
+            <g fill="none" stroke="#4A463F" stroke-width="1.6" marker-end="url(#p-arr)">
+              <path d="M 232 82 H 284"/>
+              <path d="M 556 82 H 608"/>
+              <path d="M 768 118 V 150 H 176 V 184"/>
+              <path d="M 332 220 H 384"/>
+              <path d="M 656 220 H 708"/>
+            </g>
+            <path d="M 824 186 V 156 H 520 V 184" fill="none" stroke="#0E5A6D" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#p-teal)"/>
+
+            <!-- Step 1 -->
             <a href="exploration.html#sec-mechanism">
-              <rect x="28" y="54" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
-              <text x="127" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">1. 零方差死锁与熵坍缩</text>
-              <text x="127" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">Pass@1 升 vs Pass@k 倒挂</text>
+              <rect x="24" y="46" width="208" height="72" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.5"/>
+              <text x="128" y="72" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">SOP 01 · 基线 Pass@k 诊断</text>
+              <text x="128" y="92" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">统计零方差死锁率与熵衰减</text>
+              <text x="128" y="108" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#932E2C">区分 &gt;0 可达题与断层题</text>
             </a>
 
+            <!-- Step 2 -->
             <a href="exploration.html#sec-routes">
-              <rect x="244" y="54" width="200" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
-              <text x="344" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">2. 原生控熵与前沿课程</text>
-              <text x="344" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">DAPO · AdaRFT · RL-ZVP</text>
+              <rect x="286" y="46" width="270" height="72" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.5"/>
+              <text x="421" y="72" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">SOP 02 · 原生控熵与前沿课程</text>
+              <text x="421" y="92" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">非对称截断 · 动态过滤 · 负样本排错</text>
+              <text x="421" y="108" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#932E2C">DAPO / AdaRFT / RL-ZVP</text>
             </a>
 
+            <!-- Step 3 (Weak model bridge) -->
             <a href="exploration.html#sec-weak-hint">
-              <rect x="28" y="134" width="416" height="64" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.3"/>
-              <text x="236" y="159" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#932E2C">3. 弱模型跨断层：Hint 物理隔离与局部轨迹修复</text>
-              <text x="236" y="179" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">KV 净空前缀接力 · Trajectory Repair · LUFFY / CoTrek</text>
+              <rect x="610" y="46" width="322" height="72" rx="6" fill="#FFFFFF" stroke="#932E2C" stroke-width="1.5"/>
+              <text x="771" y="72" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#932E2C">SOP 03 · 跨断层去污染轨迹合成</text>
+              <text x="771" y="92" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">前缀物理截断接力 · 走偏处局部搭桥修复</text>
+              <text x="771" y="108" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#4A463F">R3 / BREAD / LUFFY / CoTrek</text>
             </a>
 
-            <!-- Volume 2 Zone -->
-            <rect x="498" y="14" width="450" height="200" rx="10" fill="#ECF6F8" stroke="#A9D2DC" stroke-width="1.4" stroke-dasharray="5,4"/>
-            <text x="514" y="38" font-family="sans-serif" font-size="12.5" font-weight="700" fill="#0E5A6D">下篇（reward-design.html）：奖励工程与 2026 H2 蒸馏归因</text>
-
-            <a href="reward-design.html#sec-cliff">
-              <rect x="514" y="54" width="204" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
-              <text x="616" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">4. 悬崖部分分与原子清单</text>
-              <text x="616" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">防刷断崖 · 去 std · RaR/SRaR</text>
+            <!-- Step 4 -->
+            <a href="reward-design.html#fig-routing-sop">
+              <rect x="24" y="186" width="308" height="72" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.5"/>
+              <text x="178" y="212" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">SOP 04 · 奖励定型与沙箱防越狱隔离</text>
+              <text x="178" y="232" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">0/1 vs 悬崖分(≤0.3)+去 std vs 原子清单 RaR</text>
+              <text x="178" y="248" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#0E5A6D">python -I · SHA-256 门控 · 故障屏蔽</text>
             </a>
 
+            <!-- Step 5 -->
             <a href="reward-design.html#sec-impl">
-              <rect x="734" y="54" width="198" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
-              <text x="833" y="79" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">5. 事后自蒸馏与沙箱防越狱</text>
-              <text x="833" y="99" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">VALVE 同号门控 · Harbor 隔离</text>
+              <rect x="386" y="186" width="270" height="72" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.5"/>
+              <text x="521" y="212" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#1E1D1B">SOP 05 · 事后特权自蒸馏过程归因</text>
+              <text x="521" y="232" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">单次并行前向概率差 · 回报同号门控</text>
+              <text x="521" y="248" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#0E5A6D">Seed-2.0 Hindsight / VALVE / GSPO</text>
             </a>
 
+            <!-- Step 6 -->
             <a href="reward-design.html#sec-flagships">
-              <rect x="514" y="134" width="418" height="64" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.3"/>
-              <text x="723" y="159" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0E5A6D">6. 2026 H2 旗舰架构：分轨专精 RL → 多教师在线蒸馏</text>
-              <text x="723" y="179" text-anchor="middle" font-family="sans-serif" font-size="10.5" fill="#4A463F">DeepSeek-V4.1 · Kimi K3.1 · MiniMax-M4 (28 轨 MOPD)</text>
+              <rect x="710" y="186" width="222" height="72" rx="6" fill="#FFFFFF" stroke="#0E5A6D" stroke-width="1.6"/>
+              <text x="821" y="212" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0E5A6D">SOP 06 · 分轨合流与百步红队</text>
+              <text x="821" y="232" text-anchor="middle" font-family="sans-serif" font-size="10.3" fill="#4A463F">多教师 MOPD 合流 · 短轨迹抽检</text>
+              <text x="821" y="248" text-anchor="middle" font-family="monospace" font-size="9.5" fill="#4A463F">DeepSeek-V4.1 / MiniMax-M4</text>
             </a>
-
-            <!-- Links -->
-            <line x1="226" y1="86" x2="241" y2="86" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
-            <line x1="444" y1="166" x2="511" y2="90" stroke="#4A463F" stroke-width="1.6" marker-end="url(#p-arr)"/>
-            <line x1="718" y1="86" x2="731" y2="86" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
-            <line x1="723" y1="118" x2="723" y2="131" stroke="#4A463F" stroke-width="1.4" marker-end="url(#p-arr)"/>
           </svg>
         </div>
         <figcaption>
-          <strong>图 1　RLVR 训练全流程与双卷分工。</strong>左半区解决样本可达性（让正确轨迹进得了采样组），右半区解决奖励保真度与细粒度归因（让梯度打在关键分叉与失误词元上）。图中所有节点均可点击跳转。
+          <strong>图 1　端到端 RLVR 研发实施六步标准作业流程（SOP）。</strong>上泳道（SOP 01–03）解决冷启动样本可达性，下泳道（SOP 04–06）解决奖励抗刷性、词元级信用分配与多能力合流；虚线回流代表每 100 步对满分极短轨迹的红队审计反馈。图中任一模块均可点击直达对应章节。
         </figcaption>
       </figure>
     </section>
@@ -353,7 +370,7 @@
             <ul class="chap-list">
               <li><a href="exploration.html#sec-mechanism"><span>01　问题定义与双瓶颈数学机制</span><span>→</span></a></li>
               <li><a href="exploration.html#sec-routes"><span>02　工业界五大主流破冰技术路线</span><span>→</span></a></li>
-              <li><a href="exploration.html#sec-weak-hint"><span>03　弱模型 Hint 去污染与局部轨迹修复</span><span>→</span></a></li>
+              <li><a href="exploration.html#sec-weak-hint"><span>03　弱模型 Hint 去污染五步 SOP 与局部修复</span><span>→</span></a></li>
               <li><a href="exploration.html#sec-matrix"><span>04　18 项探索与引导代表文献矩阵</span><span>→</span></a></li>
               <li><a href="exploration.html#sec-playbook"><span>05　算力选型配方与研究决策点</span><span>→</span></a></li>
             </ul>
@@ -368,9 +385,9 @@
             <p>通过交互算例讲透为什么线性部分分会诱发刷分与 GRPO 方差百倍放大，归纳工业界四大差异化奖励范式，并深入拆解 2026 下半年六大旗舰的分轨 RL、在线分布蒸馏（MOPD/OPSD）与沙箱防越狱工程。</p>
             <ul class="chap-list">
               <li><a href="reward-design.html#sec-cliff"><span>01　二值、全通悬崖分与分布蒸馏（含交互算例）</span><span>→</span></a></li>
-              <li><a href="reward-design.html#sec-paradigms"><span>02　工业界四大主流奖励范式与临床量表实例</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-paradigms"><span>02　四大主流奖励选型决策 SOP 与临床实例</span><span>→</span></a></li>
               <li><a href="reward-design.html#sec-flagships"><span>03　2026 下半年六大旗舰分轨蒸馏架构</span><span>→</span></a></li>
-              <li><a href="reward-design.html#sec-impl"><span>04　回报门控自蒸馏与 Harbor 防越狱代码</span><span>→</span></a></li>
+              <li><a href="reward-design.html#sec-impl"><span>04　事后特权自蒸馏与 Harbor 五步防越狱 SOP</span><span>→</span></a></li>
               <li><a href="reward-design.html#sec-matrix"><span>05–06　22 项方案对比矩阵与降维落地边界</span><span>→</span></a></li>
             </ul>
           </div>
@@ -397,9 +414,9 @@
               <td><a class="l-v1" href="exploration.html#route-2">上篇 §02 路线 2–3</a></td>
             </tr>
             <tr>
-              <td>弱模型引入外部提示引发“神谕跳步”与测试期崩溃</td>
+              <td>弱模型引入外部提示引发无动机 Oracle 跳步与测试期退化</td>
               <td>R3, BREAD, Scaf-GRPO, LUFFY, ROSD, CoTrek (NeurIPS 2026)</td>
-              <td><a class="l-v1" href="exploration.html#sec-weak-hint">上篇 §03 去污染专题</a></td>
+              <td><a class="l-v1" href="exploration.html#sec-weak-hint">上篇 §03 去污染 SOP</a></td>
             </tr>
             <tr>
               <td>单测比例分诱发空壳刷分，以及 GRPO 小方差噪声放大</td>
