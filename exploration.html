@@ -148,6 +148,26 @@
       color: var(--ink);
     }
 
+    .btn-ghost.is-current {
+      background: var(--crimson-soft);
+      border-color: var(--crimson-border);
+      color: var(--crimson);
+      font-weight: 600;
+    }
+
+    .btn-ghost.next-vol {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    .btn-ghost.next-vol:hover {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
     .toc-mobile-btn {
       display: none;
     }
@@ -934,12 +954,15 @@
 
   <header class="masthead">
     <div class="masthead-brand">
-      <span class="masthead-tag">Technical Monograph</span>
-      <span>RLVR Exploration &amp; Trajectory Synthesis Survey (2025–2026)</span>
+      <span class="masthead-tag">Part I · 上篇</span>
+      <span>RLVR 探索瓶颈、零方差与轨迹合成调研</span>
     </div>
     <div class="masthead-actions">
-      <button class="btn-ghost toc-mobile-btn" id="toc-toggle" type="button">目录导航</button>
-      <button class="btn-ghost" onclick="window.print()" type="button">导出 PDF / 打印</button>
+      <a class="btn-ghost" href="index.html">合集总览</a>
+      <a class="btn-ghost is-current" href="exploration.html">上篇：探索与合成</a>
+      <a class="btn-ghost next-vol" href="reward-design.html">下篇：2026 H2 奖励与归因 →</a>
+      <button class="btn-ghost toc-mobile-btn" id="toc-toggle" type="button">目录</button>
+      <button class="btn-ghost" onclick="window.print()" type="button">导出 PDF</button>
     </div>
   </header>
 
@@ -965,8 +988,9 @@
       </ul>
 
       <div class="sidebar-meta">
-        <strong>调研范围与定位</strong>
-        覆盖 DeepSeek、ByteDance Seed、Qwen3、MiniMax-M1、NVIDIA ProRL 及 NeurIPS / ICLR / ICML / ACL 2025–2026 共 18 项代表性工作。所有公式与架构图均已离线本地化。
+        <strong>调研范围与定位（上篇）</strong>
+        覆盖 DeepSeek、ByteDance Seed、Qwen3、MiniMax-M1、NVIDIA ProRL 及 NeurIPS / ICLR / ICML / ACL 2025–2026 共 18 项代表性工作。<br><br>
+        <a href="reward-design.html" style="color:var(--teal);font-weight:600;text-decoration:none;">→ 阅读下篇：2026 H2 奖励设计、MOPD/OPSD 与沙箱防作弊</a>
       </div>
     </aside>
 

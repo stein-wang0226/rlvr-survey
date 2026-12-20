@@ -1,25 +1,24 @@
-# RLVR 探索瓶颈、零方差陷阱与弱模型轨迹合成全景调研 (2025–2026)
+# RLVR 后训练全景调研合集 (2025–2026 H2)
 
-> **Panorama Survey & Technical Report**: *Overcoming the RLVR Exploration Bottleneck, Zero-Variance Trap, and Hint-Induced Distribution Shift in Reasoning LLMs*
+> **Unified Monograph Portal (GitHub Pages)**: [https://stein-wang0226.github.io/rlvr-survey/](https://stein-wang0226.github.io/rlvr-survey/)
 
-一份自包含、零外部 CDN 依赖的学术调研与方法论报告（内置本地化 KaTeX 数学公式渲染、矢量架构图与算法对比矩阵）。
+本仓库合并收录了关于 **大模型可验证奖励强化学习（RLVR）与 Agentic Post-Training** 的上下两部完整技术调研专著，共用一套全量本地化的 KaTeX 公式字体与 Highlight.js 静态资源（零外部 CDN 依赖，离线与国内网络秒开）：
 
-## 核心议题
+## 合集目录与在线直达
 
-1. **底层物理瓶颈解剖**：无 Critic 组相对策略优化（GRPO）中的 **零方差梯度死锁（Zero-Variance Null-Gradient）** 与 **早期熵坍缩 / `Pass@k` 倒挂悖论（Sharpening vs. Expanding）**。
-2. **客观全局五大主流技术路线（2025–2026）**：
-   - **路线 1（优化器几何与精准控熵）**：`DAPO (Clip-Higher)`、`GSPO (Qwen3)`、`CISPO (MiniMax-M1)`、`Clip-Cov / KL-Cov`、`High-Entropy Minority Tokens`、`ProRL`
-   - **路线 2（动态采样与自适应前沿课程）**：`Dynamic Sampling`、`AdaRFT`、`DARS`
-   - **路线 3（零方差负样本挖掘与 `Pass@k` 直接优化）**：`NSR`、`NGRPO`、`RL-ZVP (ICLR 2026)`、`PKPO`
-   - **路线 4（奖励稠密化与无 PRM 树状信度分配）**：`VinePPO (ICML 2025)`、`TreeRPO`、`RaR / SRaR (NeurIPS 2026)`
-   - **路线 5（跨能力断层破冰：前缀引导、混合策略与同策略局部蒸馏）**：`R3`、`BREAD`、`Prefix-RFT`、`Scaf-GRPO`、`HINT / HATCH`、`LUFFY`、`Qwen3 OPD / SDFT`、`ROSD`、`CoTrek (NeurIPS 2026)`
-3. **专题深潜**：弱模型解难题时 **Hint 对后续轨迹的两层因果污染机制**，以及结构物理截断、局部错误边界修复改写（Trajectory Repair）、高困惑度跳步搭桥与概率比门控（$\Delta_t$ Gate）。
+1. **[合集总门户 (`index.html`)](https://stein-wang0226.github.io/rlvr-survey/)**
+   - 上下篇全生命周期逻辑衔接架构图与 30+ 代表性算法/旗舰模型跨篇检索索引。
+2. **[上篇：RLVR 探索瓶颈、零方差陷阱与跨能力断层轨迹合成全景调研 (`exploration.html`)](https://stein-wang0226.github.io/rlvr-survey/exploration.html)**
+   - 无 Critic 组相对优化（GRPO）中的 **零方差梯度死锁** 与 **`Pass@1` vs `Pass@k` 倒挂机制**；
+   - 五大主流破冰路线：优化器控熵（`DAPO` / `GSPO` / `CISPO` / `ProRL`）、动态前沿课程（`AdaRFT` / `DARS`）、全错负样本挖掘（`NSR` / `RL-ZVP` / `PKPO`）、树状过程信度（`VinePPO` / `TreeRPO` / `SRaR`）；
+   - 弱模型解难题时 **外部 Hint 的两层因果污染机制**、物理 KV 截断、局部轨迹修复（Trajectory Repair）与同策略蒸馏（`LUFFY` / `ROSD` / `CoTrek`）。
+3. **[下篇：2026 下半年最新 RLVR 奖励设计与后训练范式深度调研报告 (`reward-design.html`)](https://stein-wang0226.github.io/rlvr-survey/reward-design.html)**（附 Markdown 原稿 `rlvr-reward-design-2026h2-report.md`）
+   - **2026 H2 六大旗舰拆解**：**DeepSeek-V4 / V4.1**（Actor-Judge 同体自演进 GRM + 全词表多教师 OPD + 动态深思剪枝）、**Kimi K3 / K3.1 Pro**（1M 持久化沙箱同步 + 多档思考预算 + 评测感知攻防）、**MiniMax-M4**（Forge V2 28 专家轨并行 RL + *Mill* 捷径审计 + MOPD）、**Seed-2.0**（事后技能自蒸馏）、**GLM-5/5.2**（异步切片下 Critic 回归）、**Qwen GSPO**；
+   - **年末自蒸馏归因与沙箱安全**：`VALVE` / `ADRS` / `AgentOPSD` 回报门控事后特权自蒸馏 PyTorch 实现，以及 Harbor / Terminal-Bench 防“评测感知（Evaluation Awareness）”加固脚本。
 
 ## 本地预览
 
-直接用浏览器打开 `index.html`，或启动任意本地静态服务：
-
 ```bash
 python3 -m http.server 8000
-# 访问 http://localhost:8000
+# 浏览器访问 http://localhost:8000
 ```
